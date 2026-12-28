@@ -819,6 +819,10 @@
   /* controller connected: phone touch layout gone, screen clean */
   body.pad-connected #controls, body.pad-connected #input-display,
   body.pad-connected #training-tools, body.pad-connected #key-hint { display:none !important; }
+  /* king local: the touch/keyboard entrant keeps their controls while
+     they are the one in the arena, even with pads connected for others */
+  body.pad-connected.king-touch-active.fighting #controls{display:flex !important}
+  body.pad-connected.king-touch-active #input-display{display:flex !important}
   #pad-indicator{position:fixed;z-index:40;display:none;align-items:center;gap:7px;
     bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline-end:12px;
     background:rgba(10,14,34,.66);border:2px solid rgba(5,8,20,.85);border-radius:999px;
@@ -902,6 +906,29 @@
   .mode-friend .mode-word,.mode-friend .mode-he{color:#cbd5e1}
   .mode-online{background:repeating-linear-gradient(165deg,#059669 0 14px,#047857 14px 28px,#064e3b 28px 42px)}
   .mode-tag{background:repeating-linear-gradient(165deg,#d97706 0 14px,#b45309 14px 28px,#78350f 28px 42px)}
+  .mode-king{background:repeating-linear-gradient(165deg,#b45309 0 14px,#92400e 14px 28px,#451a03 28px 42px)}
+  #screen-king .mode-grid{grid-template-columns:1fr 1fr}
+  .king-setup-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .king-setup-label{font-weight:900;color:#ffe9a8;min-width:118px}
+  .king-chip{appearance:none;font-family:inherit;font-weight:900;font-size:15px;color:#dbe4ff;
+    background:rgba(10,14,34,.72);border:3px solid #0b0e1a;border-radius:10px;padding:7px 14px;cursor:pointer;
+    box-shadow:0 3px 0 rgba(0,0,0,.5)}
+  .king-chip.selected{color:#141c40;background:#ffd34d}
+  .king-entrants{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .king-entrant{display:flex;align-items:center;gap:6px;background:rgba(10,14,34,.72);
+    border:3px solid #0b0e1a;border-radius:12px;padding:7px 9px;box-shadow:0 3px 0 rgba(0,0,0,.5)}
+  .king-entrant .ke-num{font-weight:900;color:#ffd34d;white-space:nowrap}
+  .king-entrant .ke-type{flex:0 0 auto}
+  .king-entrant .ke-char{flex:1 1 auto;min-width:0;text-align:center;font-weight:900;color:#fff;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .king-entrant .ke-arrow{flex:0 0 auto;padding:5px 10px}
+  .king-entrant.cpu{opacity:.82}
+  #kinglocal-status{margin-top:10px;font-weight:900;color:#dbe4ff;text-align:center;min-height:22px}
+  #kinglocal-status.bad{color:#ff8fa3}
+  @media (max-width:700px){.king-entrants{grid-template-columns:1fr}.king-setup-label{min-width:0}}
+  @media (orientation:landscape) and (max-height:560px){
+    .king-entrants{gap:6px;margin-top:8px}.king-entrant{padding:4px 7px}
+    .king-chip{padding:4px 10px;font-size:13.5px}.king-setup-row{margin-top:6px}}
   /* 2v2 bench plate: partner portrait + HP + swap status under each HP bar */
   .bench-row{display:none;align-items:center;gap:7px;margin-top:4px;background:rgba(10,14,34,.72);
     border:2.5px solid #0b0e1a;padding:3px 7px 3px 4px;box-shadow:0 3px 0 rgba(0,0,0,.5);max-width:88%}
@@ -1485,7 +1512,7 @@
           </button>
         </nav>
         <button class="big-btn" id="btn-vs-ball" style="margin-top:10px">⚽ כדור זירה — מצב צד עם רשת וכדור</button>
-        <button class="big-btn" id="btn-vs-king" style="margin-top:8px">👑 מלך הזירה — טורניר אונליין 4–6 שחקנים</button>
+        <button class="big-btn" id="btn-vs-king" style="margin-top:8px">👑 מלך הזירה — טורניר 4–6 · מקומי או אונליין</button>
       </div>
       <nav class="menu-actions" aria-label="ניווט">
         <button class="ghost-btn back-btn" data-back="main">→ חזרה לתפריט</button>
@@ -1558,6 +1585,68 @@
       </div>
       <nav class="menu-actions" aria-label="ניווט">
         <button class="ghost-btn back-btn" data-back="vs">→ חזרה ל-VS</button>
+      </nav>
+    </div>
+
+    <!-- 👑 KING OF ARENA: local (same device) or online room -->
+    <div class="menu-screen" id="screen-king" hidden>
+      <div class="menu-scroll">
+        <h2 class="menu-heading"><span class="accent">👑 מלך הזירה</span> — טורניר 4–6</h2>
+        <p class="menu-kicker">שניים בזירה, השאר מחכים בתור. המנצח <b>נשאר עם החיים שנשארו לו</b>, המפסיד יוצא והבא בתור נכנס עם חיים מלאים. רצף 3 ניצחונות — או אחרון שנשאר עומד — הוא המלך.</p>
+        <div class="menu-steps"><span>1 · יריב</span><span class="on">2 · סוג טורניר</span><span>3 · מתמודדים</span><span>4 · קרבות</span></div>
+        <nav class="mode-grid" aria-label="בחירת סוג טורניר">
+          <button class="mode-card mode-king" id="btn-king-local">
+            <span class="soon-badge" id="king-local-badge">🎮 אותו מכשיר</span>
+            <span class="mode-word ltr">Local</span>
+            <span class="mode-he" style="display:block">מקומי · אותו מכשיר</span>
+            <span class="mode-desc">4–6 מתמודדים על אותו מסך: כל אחד עם שלט משלו, אחד יכול לשחק במגע/מקלדת, והמחשב ממלא את המקומות הריקים. מי שבתור צופה — וכשהוא נכנס, השלט שלו מתעורר.</span>
+            <span class="mode-go" id="king-local-go">הגדרת מתמודדים ←</span>
+          </button>
+          <button class="mode-card mode-online" id="btn-king-online">
+            <span class="soon-badge">🌐 חדר פרטי</span>
+            <span class="mode-word ltr">Online</span>
+            <span class="mode-he" style="display:block">אונליין · 4–6 מכשירים</span>
+            <span class="mode-desc">חדר אחד עם קוד ל־4–6 שחקנים, כל אחד במכשיר שלו. המארח יכול למלא מקומות ריקים במחשב.</span>
+            <span class="mode-go">צרו או הצטרפו לחדר ←</span>
+          </button>
+        </nav>
+      </div>
+      <nav class="menu-actions" aria-label="ניווט">
+        <button class="ghost-btn back-btn" data-back="vs">→ חזרה ל-VS</button>
+      </nav>
+    </div>
+
+    <!-- 👑 KING local setup: entrants, types, characters -->
+    <div class="menu-screen" id="screen-kinglocal" hidden>
+      <div class="menu-scroll">
+        <h2 class="menu-heading"><span class="accent">👑 טורניר מקומי</span> — מתמודדים</h2>
+        <p class="menu-kicker">סדר התור = סדר המתמודדים. שני הראשונים פותחים. לכל מתמודד: סוג (שלט / מגע־מקלדת / מחשב) ודמות. בשלט: שמאל/ימין מחליף דמות של המתמודד שלך, משולש מחליף סוג, איקס מתחיל.</p>
+        <div class="menu-steps"><span>1 · יריב</span><span>2 · טורניר מקומי</span><span class="on">3 · מתמודדים</span><span>4 · קרבות</span></div>
+        <div class="king-setup-row" role="group" aria-label="מספר מתמודדים">
+          <span class="king-setup-label">מתמודדים:</span>
+          <button class="king-chip" data-king-count="4">4</button>
+          <button class="king-chip" data-king-count="5">5</button>
+          <button class="king-chip" data-king-count="6">6</button>
+        </div>
+        <div class="king-setup-row" role="group" aria-label="רמת קושי למחשב">
+          <span class="king-setup-label">מחשב ממלא ב:</span>
+          <button class="king-chip" data-king-diff="0">קל</button>
+          <button class="king-chip" data-king-diff="1">רגיל</button>
+          <button class="king-chip" data-king-diff="2">קשה</button>
+        </div>
+        <div class="king-setup-row">
+          <span class="king-setup-label">זירה:</span>
+          <button class="king-chip" id="btn-king-arena-prev" aria-label="זירה קודמת">‹</button>
+          <span id="king-arena-name" style="font-weight:900;color:#fff;min-width:130px;text-align:center"></span>
+          <button class="king-chip" id="btn-king-arena-next" aria-label="זירה הבאה">›</button>
+          <button class="king-chip" id="btn-king-random">🎲 דמויות רנדום</button>
+        </div>
+        <div class="king-entrants" id="king-entrants"></div>
+        <p id="kinglocal-status" role="status" aria-live="polite"></p>
+      </div>
+      <nav class="menu-actions" aria-label="ניווט">
+        <button class="big-btn" id="btn-king-start">👑 מתחילים טורניר!</button>
+        <button class="ghost-btn back-btn" data-back="king">→ חזרה</button>
       </nav>
     </div>
 
@@ -1706,7 +1795,7 @@
       <li><b>זירה רנדומלית:</b> בבחירת הזירה יש אריח <b>🎲 רנדום</b> — לחיצה מגרילה מפה ברולטה ונועלת אותה לקרב הקרוב, ומאז כל קרב וקרב חוזר מגריל מפה אחרת (לא אותה פעמיים ברצף). בחירת מפה ספציפית מבטלת את הרנדום. אונליין המארח מגריל וכולם מקבלים את אותה מפה (גם ב־2v2); מקומי שחקן 1 מגיע ל־🎲 עם למעלה/למטה בשלט</li>
       <li><b>אירועי זירה:</b> כל 18–25 שניות קורה אירוע בזירה — האייקון והספירה לאחור מתחת לשעון מזהירים מראש. לכל זירה אירוע חתימה משלה (ברקים בגג ניאון, לבה בהר געש, כבידה נמוכה בתחנת חלל, מתנות מהקהל בשוק ובאצטדיון…) ועוד מאגר כללי: כדור חיים שמתחרים עליו, פרץ מהירות, גשם מרפא, רצפה חלקלקה, משב רוח, חושך וזרקור, רעידת אדמה עם שברים, כתמי לבה/קרח, פורטל שמחליף מקומות, כדור ענק, ברקים מסומנים, מגנט, האטת זמן, טעינת גימיק ומתנת אולטימייט. סכנות מסומנות מראש, אפשר לחסום או לברוח, והן לא יכולות להרוג — עוצרות ב־1 חיים. באימון יש מתג לכבות/להדליק אירועים. אונליין וב־2v2 האירועים מסונכרנים בדיוק בין המכשירים</li>
       <li><b>⚽ כדור זירה (מצב צד):</b> <b class="ltr">VS ← כדור זירה</b> — נגד המחשב, מקומי בשני שלטים, או אונליין בחדר עם קוד. רשת באמצע וכל אחד נשאר בצד שלו. מכות לא מורידות חיים ישירות — הן שולחות את הכדור: למעלה = לוב גבוה, קדימה = דרייב מהיר, למטה באוויר = ספייק, אחורה = מגע רך. כל פגיעה נקייה מוסיפה עוצמה ומהירות לכדור; כדור עם עוצמה שפוגע בך או נוחת בצד שלך מוריד חיים ונותן נקודה ליריב (הניקוד מתחת לשעון). חסימה באחורה הודפת את הכדור ומורידה עוצמה. <b>אין ספאם:</b> כל מכה עולה סטמינה (המד מעל הראש) וקולדאון אמיתי, וויף על הכדור משאיר חשוף, רק פגיעה נקייה בזמן שולחת את הכדור, ואי אפשר לחבוט שוב עד שהכדור חוצה את הרשת או מקפץ — בלי ג'אגל עצמי. המחשב כפוף לאותם חוקים. בלי אולטימייטים ובלי אירועי זירה במצב הזה — הכדור הוא האירוע. הטוב משלושה סיבובים, כמו תמיד</li>
-      <li><b>👑 מלך הזירה (טורניר אונליין):</b> <b class="ltr">VS ← מלך הזירה</b> — חדר אחד ל־4–6 שחקנים, כל אחד במכשיר שלו (המארח יכול למלא מקומות ריקים במחשב). שניים בזירה, השאר צופים ומחכים בתור — סדר התור מוצג בבחירת הדמויות ובקרב. המנצח <b>נשאר בזירה עם החיים שנשארו לו</b>, המפסיד יוצא מהטורניר והבא בתור נכנס עם חיים מלאים. ראשון שמגיע ל<b>רצף 3 ניצחונות</b> — או האחרון שנשאר עומד — הוא מלך הזירה. בסוף אפשר טורניר חדש עם אותם שחקנים או חזרה לבחירת דמויות. אירועי זירה וזירה רנדומלית עובדים גם כאן; המארח בוחר זירה לכולם</li>
+      <li><b>👑 מלך הזירה (טורניר 4–6):</b> <b class="ltr">VS ← מלך הזירה</b> — <b>מקומי</b> על אותו מכשיר (כל מתמודד עם שלט משלו, אחד יכול במגע/מקלדת, והמחשב ממלא מקומות ריקים ברמת הקושי שתבחרו) או <b>אונליין</b> בחדר אחד ל־4–6 שחקנים, כל אחד במכשיר שלו (המארח יכול למלא מקומות ריקים במחשב). שניים בזירה, השאר צופים ומחכים בתור — סדר התור מוצג בבחירת הדמויות ובקרב. המנצח <b>נשאר בזירה עם החיים שנשארו לו</b>, המפסיד יוצא מהטורניר והבא בתור נכנס עם חיים מלאים. ראשון שמגיע ל<b>רצף 3 ניצחונות</b> — או האחרון שנשאר עומד — הוא מלך הזירה. בסוף אפשר טורניר חדש עם אותם שחקנים או חזרה לבחירת דמויות. אירועי זירה וזירה רנדומלית עובדים גם כאן; המארח בוחר זירה לכולם</li>
       <li><b>נגד חבר (מקומי):</b> פתוח רק כש<b>שני אנשים מחוברים עם שלט</b> — שחקן 1 בשלט הראשון, שחקן 2 בשני, אותו לייאוט לשניהם (מרובע/משולש/איקס/עיגול = מכות 1–4, R1 אולטימייט, סטיק ו-D-pad). כל שחקן בוחר דמות בשלט שלו (איקס לנעילה), שחקן 1 בוחר גם זירה. חסימה באחורה/אלכסון אחורה־למטה, זריקות 1+3 ו-3+4, שבירת רצפה וקיר ומאש 7 לחיצות עובדים לשני הצדדים. אם שלט מתנתק באמצע, הקרב נעצר וממשיך כשהוא חוזר. בלי שני שלטים המצב נעול — אין מגע או מקלדת במקום.</li>
       <li><b>אונליין (חדר פרטי):</b> VS ← Online ← אחד יוצר חדר ומקבל <b>קוד</b>, השני מצטרף עם הקוד מהמכשיר שלו. כל אחד בוחר דמות אצלו, המארח בוחר זירה, שניכם לוחצים "אני מוכן" והקרב מתחיל. עובד במגע, מקלדת ושלט, עם כל המערכות: חסימה כיוונית, זריקות, שבירת רצפה וקיר, מאש ואולטימייט. אם החבר מתנתק באמצע, הקרב נעצר והחדר נשאר פתוח לאותו קוד. שני המסכים מריצים את אותו קרב בדיוק עם rollback: הלחיצות שלך מגיבות כמעט מיד, בלי לחכות לחבר, ואף אחד לא מקבל יתרון. הפינג ואיכות החיבור מוצגים מתחת לשעון; רק ניתוק או תקיעה קשה יעצרו את הקרב עם "מחכה לחבר". חשוב: שניכם חייבים בדיוק את אותה גרסת קובץ.</li>
       <li><b>התאוששות באוויר (Mash Recovery):</b> כשאתם <b>מושגרים ומסטונים באוויר</b> בתוך קומבו, לחצו <b>7 פעמים</b> על כפתורי המכה — כל כפתור (<b class="ltr">1–4</b>), בכל שילוב; החזקה ממושכת לא נספרת, רק לחיצות נפרדות. בלחיצה השביעית אתם משתחררים מהסטאן בפליפ התאוששות עם רגע קצר של חסינות, והקומבו נגמר. שבע הנקודות מעל הדמות מראות את ההתקדמות. גם המחשב לוחץ ככה כדי להשתחרר — לאט ברמה קלה ומהר ברמה קשה — אז קומבו ארוך צריך להסתיים בזמן, לפני שהיריב בורח ממנו. <b>יוצא מן הכלל:</b> מהנחיתה על הגב והקפיצה של שבירת הרצפה עצמה אי אפשר להשתחרר במאש — הלחיצות לא נספרות עד שהתוקף פוגע במכה הבאה, ורק מהמכות שאחרי הקפיצה אפשר לברוח</li>
@@ -8440,6 +8529,8 @@ var game = {
   ev: null, evEnabled: true, /* arena events (plain data: rollback-safe) */
   ballMode: false, ball: null, ballScore: [0, 0], /* כדור זירה side mode */
   kingMode: false, king: null, /* 👑 King of Arena: {queue,active,streak,alive,chars,bout,champion} plain data */
+  kingLocal: false, /* 👑 local tournament on this device (pads / touch / CPU fill) */
+  kingLocalSel: { count: 4, entrants: [] }, /* setup: [{type:"touch"|"pad"|"cpu", char}] x6 */
   round: 1, timer: 75, modeT: 0,
   hitstop: 0, slowmo: 0, flash: 0,
   paused: false, helpFrom: null, portraitPaused: false, training: false, trainRoute: 0, trainStep: 0,
@@ -8895,11 +8986,36 @@ function makeFighter(def, isPlayer) {
   return f;
 }
 function opponentOf(f) { return f === player ? cpu : player; }
-function isHuman(f) { return !!(f && (f.isPlayer || f.human)); }
+function isHuman(f) {
+  if (!f) return false;
+  if (game.kingLocal && game.kingMode) return !!f.human; /* CPU entrant can sit on the left */
+  return !!(f.isPlayer || f.human);
+}
+/* Is this fighter driven by the CPU right now? (normal VS CPU, 2v2 CPU
+   team, or a CPU-filled entrant in the local tournament — either side) */
+function isCpuControlled(f) {
+  if (!f || game.online || game.training) return false;
+  if (game.kingLocal && game.kingMode && game.king) {
+    var slot = game.king.active[f === player ? 0 : 1];
+    var e = game.kingLocalSel.entrants[slot];
+    return !!e && e.type === "cpu";
+  }
+  return f === cpu && !game.local;
+}
+function clearFighterInput(f) {
+  if (!f) return;
+  f.input.left = f.input.right = f.input.down = false;
+  f.input.ax = 0; f.input.ay = 0; f.input.mag = 0;
+  f.heldBtns = {}; f.buffer = null; f.bufferT = 0;
+  f.lastBtn = null; f.lastBtnT = 0; f._lastDirRel = ""; f._lastDirT = 0;
+}
 /* Online lockstep orientation is identical on both screens: player = host
    (left), cpu = guest (right). The local human drives player on the host
    and cpu on the guest. */
 function localFighter() {
+  if (game.kingLocal && game.kingMode && !game.online) {
+    return kingTouchFighter() || player;
+  }
   if (game.online && typeof net !== "undefined") {
     if (game.kingMode && game.king) {
       if (net.mySlot === game.king.active[1]) return cpu;
@@ -8922,7 +9038,11 @@ function netMyMemberDead() {
   var side = net.mySlot < 2 ? 0 : 1, m = game.teams[side].members[net.mySlot % 2];
   return !!(m && (m.dead || m.hp <= 0));
 }
-function isLocalFighter(f) { return game.online ? f === localFighter() : !!(f && f.isPlayer); }
+function isLocalFighter(f) {
+  if (game.online) return f === localFighter();
+  if (game.kingLocal && game.kingMode) return !!f && f === kingTouchFighter();
+  return !!(f && f.isPlayer);
+}
 function simNowMs() {
   return (game.online && typeof net !== "undefined" && net.inMatch) ? net.simFrame * (1000 / 60) : performance.now();
 }
@@ -9047,6 +9167,12 @@ function trySwap(f) {
   rings.push({ x: f.x, y: f.y + 0.8, r: 0.15, maxR: 1.5, life: 0.32, maxLife: 0.32, color: "#67e8f9" });
   saveTagMember(f);
   loadTagMember(f, 1 - t.active);
+  clearFighterInput(f); /* outgoing pad must not keep driving the partner */
+  if (game.local && !game.online && typeof padSlots !== "undefined") {
+    [tagActiveSlot(side), game.tagPads >= 4 ? side * 2 + (1 - t.active) : side].forEach(function (sl) {
+      if (padSlots[sl]) { padSlots[sl].heldAtk = {}; padSlots[sl].stickActive = false; }
+    });
+  }
   t.swapCd = TAG_SWAP_CD;
   /* tag-in: partner leaps in from behind the outgoing fighter's spot */
   f.facing = opp.x >= outX ? 1 : -1;
@@ -9070,7 +9196,7 @@ function tagMemberFell(att, def, mv) {
   def.state = "launched"; def.stateT = 0;
   def.vy = 7.6; def.vx = att.facing * 6.4; def.enderFall = true; def.ko = true;
   att.comboPhase = "נפל!";
-  gimPostHit(att, def, mv, dmg);
+  gimPostHit(att, def, mv, (mv && mv.dmg) || 10);
   if (att.comboHits >= 2) showCombo(att);
   sfx.ko(); sfx.cheer(true);
   cam.shake = Math.max(cam.shake, 0.45); game.hitstop = Math.max(game.hitstop, 0.14);
@@ -9092,6 +9218,7 @@ function updateTagKO(dt) {
   game.tagKO = null;
   /* partner enters from their own side, opponent reset to neutral too */
   loadTagMember(def, 1 - tagTeam(side).active);
+  clearFighterInput(def); clearFighterInput(att);
   def.x = side === 0 ? -2.6 : 2.6; def.y = 0; def.vx = 0; def.vy = 0;
   def.facing = side === 0 ? 1 : -1;
   def.state = "tagin"; def.stateT = 0; def.tagInT = 0.45; def.invulnT = 0.9;
@@ -9304,12 +9431,15 @@ function syncHudNames() {
     (game.tagMode && game.teams
       ? game.teams[0].active + "," + game.teams[1].active + "," +
         tagBenchMember(0).idx + "," + tagBenchMember(1).idx
+      : game.kingLocal && game.king ? "king" + game.king.active.join(",")
       : "-") + "|" + (game.online ? net.mySlot + "/" + net.role : game.local ? "local" : "cpu");
   if (key === _hudNamesKey) return;
   _hudNamesKey = key;
   var guestView = game.online && net.role === "guest";
-  var pPre = game.tagMode ? "קבוצה 1 · " : game.online ? (guestView ? "החבר · " : "אתה · ") : game.local ? "שחקן 1 · " : "";
-  var cPre = game.tagMode ? "קבוצה 2 · " : game.online ? (guestView ? "אתה · " : "החבר · ") : game.local ? "שחקן 2 · " : "";
+  var pPre = game.kingLocal && game.king && !game.online ? "👑 " + kingEntrantLabel(game.king.active[0]) + " · "
+    : game.tagMode ? "קבוצה 1 · " : game.online ? (guestView ? "החבר · " : "אתה · ") : game.local ? "שחקן 1 · " : "";
+  var cPre = game.kingLocal && game.king && !game.online ? "👑 " + kingEntrantLabel(game.king.active[1]) + " · "
+    : game.tagMode ? "קבוצה 2 · " : game.online ? (guestView ? "אתה · " : "החבר · ") : game.local ? "שחקן 2 · " : "";
   if (game.online && net.fourP && game.teams) {
     var mySide = net.mySlot < 2 ? 0 : 1;
     if (mySide === 0) pPre += netAmIActive() ? "(אתה בזירה) " : "(החבר בזירה) ";
@@ -9407,6 +9537,7 @@ function updateBars() {
   setBar(cpu, $("hp-cpu"), $("ghost-cpu"), $("ult-cpu"), $("ultwrap-cpu"), $("guard-cpu"), $("ultlabel-cpu"));
   updateGimHud();
   updateTagHud();
+  if (game.kingMode) updateBenchHud();
   var ultBtn = $("btn-ult"), lf = localFighter() || player;
   var onBench = game.online && net.fourP && !netAmIActive();
   var lfReady = !onBench && ultReady(lf), lfUsed = !game.training && lf.ultUsed;
@@ -9520,7 +9651,7 @@ function startThrow(f, n) {
 function doAirRecovery(f) {
   var opp = opponentOf(f);
   opp.comboHits = 0; opp.comboDmg = 0; opp.comboPhase = ""; opp.repeatHits = 0;
-  if (opp === cpu) { cpu.ai.plan = []; cpu.ai.floorIntent = false; cpu.ai.smashT = 0; }
+  if (opp.ai) { opp.ai.plan = []; opp.ai.floorIntent = false; opp.ai.smashT = 0; }
   hideCombo();
   f.state = "air"; f.stateT = 0; f.moveId = null;
   f.recoverT = RECOVER_TIME; f.recoverInvulnT = RECOVER_INVULN;
@@ -9672,7 +9803,7 @@ function startAttack(f, moveId) {
     rings.push({ x: f.x, y: f.y + 0.9, r: 0.15, maxR: 1.7, life: 0.34, maxLife: 0.34, color: "#ffd34d" });
     addFloater(f.x, f.y + 2.45, "★ אולטימייט!", "#ffd34d", true);
     showTag(f.def.name + " — " + U.name + "!");
-    if (f === cpu && !game.local) cpu.ai.plan = [];
+    if (isCpuControlled(f)) f.ai.plan = [];
   }
   f.state = "attack"; f.stateT = 0; f.moveId = moveId;
   f.hitDone = false; f.connected = false; f.whiffNoted = false;
@@ -9738,30 +9869,31 @@ function startAttack(f, moveId) {
     spawnParticles(f.x + f.facing * 0.8, f.y + 1.0, "#ff7a1a", 8, 2.6, 2.0, 0.45, 3.4, 2);
   if (f.def.id === "nigi" && (mv.proj || mv.kind === "launcher" || mv.kind === "ender"))
     spawnParticles(f.x + f.facing * 0.8, f.y + 1.4, "#fde68a", 9, 2.8, 1.6, 0.5, 3.4, 2);
-  if (!f.isPlayer && !game.local && mv.proj) cpu.ai.planDelayT = Math.max(cpu.ai.planDelayT || 0, 0.44); /* let the card land first */
+  if (isCpuControlled(f) && mv.proj) f.ai.planDelayT = Math.max(f.ai.planDelayT || 0, 0.44); /* let the card land first */
   if (mv.kind === "launcher" || mv.kind === "extender" || mv.kind === "ender" || mv.kind === "smash" || mv.kind === "ult") addGhost(f);
-  /* CPU defensive reaction */
-  if (f.isPlayer && game.mode === "fight" && !game.local) cpuReact(mv);
+  /* CPU defensive reaction (either side: VS CPU, 2v2 CPU, local king fill) */
+  if (game.mode === "fight" && isCpuControlled(opp)) cpuReact(mv, f);
   updateBars();
   return true;
 }
-function cpuReact(mv) {
+function cpuReact(mv, att) {
+  var def = opponentOf(att || player);
   /* schedule a delayed reaction instead of instantly reading the input:
      fast moves beat the reaction, slow moves get blocked on hard */
   var d = DIFFS[game.diff];
-  if (!canAct(cpu) || isAirborne(cpu)) return;
-  var dist = Math.abs(player.x - cpu.x);
+  if (!canAct(def) || isAirborne(def)) return;
+  var dist = Math.abs((att || player).x - def.x);
   if (dist > 3.6) return;
   var roll = Math.random();
   var blockChance = mv.kind === "ult"
     ? Math.min(0.94, d.block + 0.34 + clamp((mv.hitAt - 0.3) * 0.9, -0.08, 0.16))
     : d.block;
   if (roll < blockChance) {
-    cpu.ai.reactT = d.react * (mv.kind === "ult" ? clamp(mv.hitAt / 0.42, 0.55, 1) : 1) * rand(0.8, 1.3);
-    cpu.ai.pendingBlock = { height: mv.height, dur: mv.kind === "ult" ? 0.5 : 0.34 };
+    def.ai.reactT = d.react * (mv.kind === "ult" ? clamp(mv.hitAt / 0.42, 0.55, 1) : 1) * rand(0.8, 1.3);
+    def.ai.pendingBlock = { height: mv.height, dur: mv.kind === "ult" ? 0.5 : 0.34 };
   } else if (roll < blockChance + 0.1 && mv.height === "high") {
-    cpu.ai.reactT = d.react * rand(0.8, 1.2);
-    cpu.ai.pendingBlock = { height: "duck", dur: 0.36 };
+    def.ai.reactT = d.react * rand(0.8, 1.2);
+    def.ai.pendingBlock = { height: "duck", dur: 0.36 };
   }
 }
 /* ================= Ultimate cutscene =================
@@ -9789,7 +9921,7 @@ function startUltCutscene(att, def) {
   att.facing = dir; def.facing = -dir;
   var cx = clamp((att.x + def.x) / 2, stageMinX() + 2.3, stageMaxX() - 2.3);
   var dmgTotal = U.dmg * att.def.power;
-  if (!att.isPlayer && !game.local && !game.online) dmgTotal *= DIFFS[game.diff].dmg;
+  if (isCpuControlled(att)) dmgTotal *= DIFFS[game.diff].dmg;
   game.ult = {
     t: 0, dur: U.dur, att: att, def: def, dir: dir, cx: cx,
     hitsDone: 0, dmgTotal: dmgTotal, lastHitT: -9, lastBeat: -1,
@@ -10671,9 +10803,18 @@ function resolveHit(att, moveId, opts) {
                             : Math.max(0.35, 1 - 0.09 * Math.max(0, att.comboHits - 2));
   var dmg = mv.dmg * BAL.dmgMul * att.def.power * scaling * (counter ? 1.25 : 1) * (armored ? 0.5 : 1) *
     gimDmgMul(att, def, mv) * gimDefMul(def, att, mv);
-  if (!att.isPlayer && !game.local) dmg *= DIFFS[game.diff].dmg;
+  if (isCpuControlled(att)) dmg *= DIFFS[game.diff].dmg;
   def.hp -= dmg;
   att.comboHits += 1; att.comboDmg += dmg;
+  if (def.hp > 0) {
+    gimPostHit(att, def, mv, dmg); /* gimmick meters/stacks feed on clean hits */
+    if (def.hp <= 0 || def.ko || game.tagKO || game.mode !== "fight") {
+      /* gimmick extra damage finished them: koFighter already ran */
+      if (att.comboHits >= 2) showCombo(att);
+      updateBars();
+      return true;
+    }
+  }
   def.flashT = 0.13;
   if (!armored) def.buffer = null;
 
@@ -10995,7 +11136,7 @@ function updateThrow(att, dt) {
   } else if (!def.throwSlammed) {
     /* SLAM */
     def.throwSlammed = true;
-    var dmg = th.dmg * BAL.dmgMul * att.def.power * (att.isPlayer || game.local ? 1 : DIFFS[game.diff].dmg);
+    var dmg = th.dmg * BAL.dmgMul * att.def.power * (isCpuControlled(att) ? DIFFS[game.diff].dmg : 1);
     def.hp -= dmg;
     def.flashT = 0.11; def.y = 0; def.throwRot = 0;
     sfx.ender(); sfx.cheer(true);
@@ -11072,6 +11213,7 @@ function updateThrow(att, dt) {
   if (p >= 1) { att.state = "idle"; att.stateT = 0; att.throwN = 0; att.throwConnected = false; }
 }
 function koFighter(att, def, mv) {
+  if (!game.training) def.hp = 0; /* a KO is a KO: fallen tag member stays dead */
   if (game.tagMode && game.teams && !game.training) {
     var benchAlive = tagBenchMember(tagSideOf(def));
     if (benchAlive && !benchAlive.dead && benchAlive.hp > 0) {
@@ -11135,7 +11277,9 @@ function finishMatch() {
   var me = localFighter(), oppF = opponentOf(me);
   var playerWon = w === me;
   var kingChamp = game.kingMode && game.king ? game.king.champion : -1;
-  var iAmKing = kingChamp >= 0 && typeof net !== "undefined" && net.mySlot === kingChamp;
+  var iAmKing = kingChamp >= 0 && ((game.kingLocal && !game.online)
+    ? kingChamp === kingTouchEntrant()
+    : typeof net !== "undefined" && net.mySlot === kingChamp);
   $("end-title").textContent = game.kingMode
     ? (iAmKing ? "👑 אתה מלך הזירה!" : "👑 " + kingSlotName(kingChamp) + " הוא מלך הזירה")
     : game.tagMode
@@ -11145,7 +11289,7 @@ function finishMatch() {
   $("end-title").className = (game.kingMode ? iAmKing : playerWon) ? "win" : "lose";
   $("btn-rematch").textContent = game.kingMode ? "טורניר חדש" : "קרב חוזר";
   $("end-sub").textContent = game.kingMode && game.king
-    ? "👑 מלך הזירה · חדר " + net.code + " · " + kingStandingsText()
+    ? "👑 מלך הזירה · " + (game.kingLocal && !game.online ? "טורניר מקומי" : "חדר " + net.code) + " · " + kingStandingsText()
     : game.tagMode
     ? "2v2 · קבוצה 1: " + game.teams[0].members.map(tagMemberName).join(" + ") +
       " · קבוצה 2: " + game.teams[1].members.map(tagMemberName).join(" + ") +
@@ -11154,7 +11298,9 @@ function finishMatch() {
     ? "קרב אונליין · חדר " + net.code + " · " + me.wins + "–" + oppF.wins
     : (playerWon ? me.def.name + " ניצח " + me.wins + "–" + oppF.wins + " את " + oppF.def.name + ". אלוף הזירה!"
                  : oppF.def.name + " ניצח " + oppF.wins + "–" + me.wins + ". עוד קרב אחד?");
-  $("btn-char-select").textContent = game.tagMode && !game.online ? "בחירת קבוצות" : "בחירת דמות";
+  $("btn-char-select").textContent = game.kingLocal && game.kingMode && !game.online ? "בחירת מתמודדים"
+    : game.tagMode && !game.online ? "בחירת קבוצות" : "בחירת דמות";
+  updateKingTouchClass(); updateBenchHud();
   $("end-overlay").hidden = false;
   document.body.classList.remove("fighting");
   /* keyboard/pad land on rematch; arrows/D-pad move to בחירת דמות / תפריט */
@@ -11170,10 +11316,12 @@ function finishMatch() {
 function startTagCpuMatch() {
   ensureAudio();
   rollArenaForMatch();
-  game.tagMode = true; game.local = false; game.localPaused = false; game.training = false;
+  game.tagMode = true; game.kingMode = false; game.kingLocal = false; game.king = null;
+  game.local = false; game.localPaused = false; game.training = false;
   if (game.online) { game.online = false; if (net.connected) netSend({ t: "leave" }); netCleanup(); }
   document.body.classList.remove("training"); document.body.classList.remove("local-vs");
-  var pTeam = game.tagSel.p.slice(0, 2);
+  var pTeam = (game.tagSel.p || []).slice(0, 2);
+  if (!pTeam.length) pTeam.push(game.selected);
   while (pTeam.length < 2) pTeam.push((pTeam[0] + 1) % FIGHTERS.length);
   var pool = FIGHTERS.map(function (_, i) { return i; });
   var cTeam = [];
@@ -11201,18 +11349,23 @@ function startLocalMatch() {
   if (connectedPadCount() < needPads) { showFriendLocked(); return false; }
   ensureAudio();
   rollArenaForMatch();
+  game.kingMode = false; game.kingLocal = false; game.king = null;
   game.local = true; game.localPaused = false; game.training = false;
   document.body.classList.remove("training");
   document.body.classList.add("local-vs");
   if (game.tagMode) {
     var sel = game.localTagSel;
+    if (!sel || !sel.picks || sel.picks[0].length < 2 || sel.picks[1].length < 2) {
+      enterLocalSelect(); return false; /* never start with missing picks */
+    }
     var pTeam = sel.picks[0].slice(), cTeam = sel.picks[1].slice();
     var starters = [Math.floor(Math.random() * 2), Math.floor(Math.random() * 2)];
     setupFighters(pTeam[starters[0]], cTeam[starters[1]]);
     setupTagTeams(pTeam, cTeam, starters);
   } else {
     document.body.classList.remove("tag2v2");
-    setupFighters(game.localSel.p1, game.localSel.p2);
+    setupFighters(game.localSel.p1 == null ? game.selected : game.localSel.p1,
+                  game.localSel.p2 == null ? (game.selected + 1) % FIGHTERS.length : game.localSel.p2);
   }
   cpu.human = true; /* second human drives the right fighter */
   player.wins = 0; cpu.wins = 0; updatePips(); syncHudNames();
@@ -11226,6 +11379,7 @@ function startLocalMatch() {
 function startMatch(keepOpponent) {
   ensureAudio();
   rollArenaForMatch();
+  game.kingMode = false; game.kingLocal = false; game.king = null;
   game.tagMode = false; game.teams = null; game.tagKO = null;
   document.body.classList.remove("tag2v2");
   game.local = false; game.localPaused = false;
@@ -11269,11 +11423,217 @@ function finishIntro(skipped) {
    bout transitions run inside simStep on every device identically.
    Spectators simulate and watch; only the active pair's inputs drive
    the sim (netActiveSlots), so spectator packets never roll back. */
+
+/* ---- 👑 KING LOCAL: same-device tournament ----
+   Entrants are plain setup data (game.kingLocalSel.entrants): each is
+   "pad" (its own controller, in entrant order), "touch" (the one
+   touch/keyboard player) or "cpu" (AI fill at game.diff). The bout
+   engine is the online one (game.king queue/streak/alive); only the
+   input routing and the AI differ. */
+function kingEntrant(slot) {
+  return (game.kingLocalSel.entrants || [])[slot] || null;
+}
+function kingPadSlotForEntrant(slot) {
+  var n = 0, list = game.kingLocalSel.entrants || [];
+  for (var i = 0; i < list.length && i < game.kingLocalSel.count; i++) {
+    if (list[i].type !== "pad") continue;
+    if (i === slot) return n;
+    n++;
+  }
+  return -1;
+}
+function kingEntrantForPadSlot(padSlot) {
+  var n = 0, list = game.kingLocalSel.entrants || [];
+  for (var i = 0; i < list.length && i < game.kingLocalSel.count; i++) {
+    if (list[i].type !== "pad") continue;
+    if (n === padSlot) return i;
+    n++;
+  }
+  return -1;
+}
+function kingPadEntrantCount() {
+  return (game.kingLocalSel.entrants || []).slice(0, game.kingLocalSel.count)
+    .filter(function (e) { return e.type === "pad"; }).length;
+}
+function kingTouchEntrant() {
+  var list = game.kingLocalSel.entrants || [];
+  for (var i = 0; i < list.length && i < game.kingLocalSel.count; i++)
+    if (list[i].type === "touch") return i;
+  return -1;
+}
+function kingTouchFighter() {
+  if (!game.kingLocal || !game.king) return null;
+  var t = kingTouchEntrant();
+  if (t < 0) return null;
+  if (game.king.active[0] === t) return player;
+  if (game.king.active[1] === t) return cpu;
+  return null; /* touch entrant is waiting in the queue / out */
+}
+function kingEntrantLabel(slot) {
+  var e = kingEntrant(slot);
+  if (!e) return "שחקן " + (slot + 1);
+  if (e.type === "cpu") return "מחשב " + (slot + 1);
+  if (e.type === "touch") return "מגע/מקלדת";
+  return "שחקן " + (slot + 1) + " · שלט " + (kingPadSlotForEntrant(slot) + 1);
+}
+function updateKingTouchClass() {
+  document.body.classList.toggle("king-touch-active",
+    !!(game.kingLocal && game.kingMode && kingTouchFighter() &&
+       (game.mode === "fight" || game.mode === "intro" || game.mode === "roundEnd")));
+}
+function kingLocalValidation() {
+  var need = kingPadEntrantCount(), have = connectedPadCount();
+  if (need > have) return { ok: false, need: need, have: have,
+    msg: "חסרים שלטים: בחרתם " + need + " מתמודדי שלט אבל מחוברים " + have +
+         ". חברו שלט ולחצו על כפתור בו, או הפכו מתמודד למחשב/מגע." };
+  return { ok: true, need: need, have: have,
+    msg: "מוכן: " + game.kingLocalSel.count + " מתמודדים · " + need + " שלטים מחוברים (" + have + " זוהו)" +
+         (kingTouchEntrant() >= 0 ? " · מתמודד מגע/מקלדת אחד" : "") +
+         " · המנצח נשאר עם החיים שלו, רצף 3 = 👑" };
+}
+function enterKingLocalSetup(preserve) {
+  game.kingMode = true; game.kingLocal = true;
+  game.ballMode = false; game.tagMode = false; game.teams = null; game.tagKO = null;
+  game.menuMode = "vs-friend";
+  var sel = game.kingLocalSel;
+  if (!preserve || !sel.entrants || sel.entrants.length < 6) {
+    var pads = connectedPadCount();
+    var types = pads >= 2 ? ["pad", "pad", "cpu", "cpu", "cpu", "cpu"]
+      : pads === 1 ? ["touch", "pad", "cpu", "cpu", "cpu", "cpu"]
+      : ["touch", "cpu", "cpu", "cpu", "cpu", "cpu"];
+    sel.entrants = types.map(function (t, i) {
+      return { type: t, char: (game.selected + i) % FIGHTERS.length };
+    });
+    if (!preserve) sel.count = 4;
+  }
+  renderKingLocalSetup();
+  showMenuScreen("kinglocal");
+}
+function renderKingLocalSetup() {
+  var sel = game.kingLocalSel;
+  document.querySelectorAll("[data-king-count]").forEach(function (b) {
+    b.classList.toggle("selected", +b.getAttribute("data-king-count") === sel.count);
+  });
+  document.querySelectorAll("[data-king-diff]").forEach(function (b) {
+    b.classList.toggle("selected", +b.getAttribute("data-king-diff") === game.diff);
+  });
+  var an = $("king-arena-name");
+  if (an) an.textContent = arenaLabel();
+  var box = $("king-entrants");
+  if (box) {
+    var html = "";
+    for (var i = 0; i < sel.count; i++) {
+      var e = sel.entrants[i];
+      var typeTxt = e.type === "pad" ? "🎮 שלט " + (kingPadSlotForEntrant(i) + 1)
+        : e.type === "touch" ? "👆 מגע/מקלדת" : "🤖 מחשב";
+      html += '<div class="king-entrant' + (e.type === "cpu" ? " cpu" : "") + '">' +
+        '<span class="ke-num">' + (i + 1) + (i < 2 ? " · פותח" : " · בתור") + '</span>' +
+        '<button class="king-chip ke-type" data-king-type="' + i + '" aria-label="סוג מתמודד ' + (i + 1) + '">' + typeTxt + '</button>' +
+        '<button class="king-chip ke-arrow" data-king-char="' + i + ':-1" aria-label="דמות קודמת למתמודד ' + (i + 1) + '">‹</button>' +
+        '<span class="ke-char">' + FIGHTERS[e.char].name + '</span>' +
+        '<button class="king-chip ke-arrow" data-king-char="' + i + ':1" aria-label="דמות הבאה למתמודד ' + (i + 1) + '">›</button>' +
+        '</div>';
+    }
+    box.innerHTML = html;
+  }
+  var v = kingLocalValidation(), st = $("kinglocal-status");
+  if (st) { st.textContent = v.msg; st.className = v.ok ? "" : "bad"; }
+  var go = $("king-local-go");
+  if (go) go.textContent = "הגדרת מתמודדים ←";
+  var badge = $("king-local-badge");
+  if (badge) badge.textContent = "🎮 מחוברים: " + connectedPadCount() + " שלטים";
+  if (sel.entrants[0] && sel.entrants[1])
+    menuDemoFighters(sel.entrants[0].char, sel.entrants[1].char);
+}
+function kingLocalCycleType(i) {
+  var sel = game.kingLocalSel, e = sel.entrants[i];
+  if (!e) return;
+  var order = ["pad", "touch", "cpu"];
+  e.type = order[(order.indexOf(e.type) + 1) % order.length];
+  if (e.type === "touch") {
+    /* one touch/keyboard player per device */
+    sel.entrants.forEach(function (o, oi) { if (oi !== i && o.type === "touch") o.type = "cpu"; });
+  }
+  sfx.ui(); renderKingLocalSetup();
+}
+function kingLocalCycleChar(i, dir) {
+  var e = game.kingLocalSel.entrants[i];
+  if (!e) return;
+  e.char = (e.char + dir + FIGHTERS.length) % FIGHTERS.length;
+  sfx.ui(); renderKingLocalSetup();
+}
+function kingLocalCycleArena(dir) {
+  var stops = ARENAS.length + 1;
+  var pos = game.arenaRandom ? ARENAS.length : game.arena;
+  pos = (pos + dir + stops) % stops;
+  if (pos === ARENAS.length) {
+    game.arenaRandom = true; game.arenaRandomFresh = true;
+    game.arena = pickRandomArenaIdx();
+  } else {
+    cancelArenaRoulette();
+    game.arena = pos; game.arenaRandom = false; game.arenaRandomFresh = false;
+  }
+  sfx.ui(); refreshArenaUI(); renderKingLocalSetup();
+}
+function startKingLocalMatch() {
+  var v = kingLocalValidation();
+  if (!v.ok) {
+    ensureAudio(); sfx.ui();
+    var st = $("kinglocal-status");
+    if (st) { st.textContent = v.msg; st.className = "bad"; }
+    showTag(v.msg);
+    if (game.mode !== "menu") { /* rematch with a pad missing: back to setup, never a dead screen */
+      resetFightToMenuState();
+      game.kingMode = true; game.kingLocal = true;
+      renderKingLocalSetup(); showMenuScreen("kinglocal");
+    }
+    return false;
+  }
+  ensureAudio();
+  rollArenaForMatch();
+  if (game.online) { game.online = false; if (net.connected) netSend({ t: "leave" }); netCleanup(); }
+  game.kingMode = true; game.kingLocal = true;
+  game.ballMode = false; game.ball = null;
+  game.tagMode = false; game.teams = null; game.tagKO = null;
+  game.local = true; game.localPaused = false; game.training = false; game.paused = false;
+  document.body.classList.remove("training", "tag2v2");
+  document.body.classList.add("local-vs", "fighting");
+  var sel = game.kingLocalSel, order = [];
+  for (var i = 0; i < sel.count; i++) order.push(i);
+  game.king = {
+    active: [order[0], order[1]], queue: order.slice(2),
+    chars: sel.entrants.map(function (e) { return e.char; }),
+    streak: {}, alive: {}, bout: 1, champion: -1, tieKeep: null
+  };
+  order.forEach(function (slot) { game.king.streak[slot] = 0; game.king.alive[slot] = true; });
+  setupFighters(sel.entrants[0].char, sel.entrants[1].char);
+  kingApplyEntrantControl(player, 0);
+  kingApplyEntrantControl(cpu, 1);
+  player.wins = 0; cpu.wins = 0;
+  game.round = 1;
+  $("menu-overlay").hidden = true;
+  $("end-overlay").hidden = true;
+  $("pause-overlay").hidden = true;
+  $("local-pause-overlay").hidden = true;
+  syncHudNames(); updatePips();
+  beginRound();
+  updateBenchHud();
+  showTag("👑 טורניר מקומי — " + kingSlotName(0) + " נגד " + kingSlotName(1) +
+          " · בתור: " + game.king.queue.map(kingSlotName).join(" ← "));
+  return true;
+}
+function kingApplyEntrantControl(f, slot) {
+  var e = kingEntrant(slot);
+  f.human = !!e && e.type !== "cpu";
+  clearFighterInput(f);
+  if (f.ai) { f.ai.plan = []; f.ai.holdDir = 0; f.ai.blockT = 0; f.ai.crouchT = 0; f.ai.pendingBlock = null; }
+}
 function kingSlotName(slot) {
   if (slot == null || slot < 0) return "—";
   var chars = game.king && game.king.chars;
   var idx = chars && chars[slot] != null ? chars[slot]
     : (typeof net !== "undefined" && net.slots[slot] ? net.slots[slot].char : 0);
+  if (game.kingLocal && !game.online) return FIGHTERS[idx].name + " (" + kingEntrantLabel(slot) + ")";
   var who = typeof net !== "undefined" && slot === net.mySlot ? "אתה"
     : (typeof net !== "undefined" && net.slots[slot] && net.slots[slot].cpu) ? "מחשב"
     : "שחקן " + (slot + 1);
@@ -11301,6 +11661,7 @@ function kingLoadSide(f, slot) {
   f.gim = gimInit(def.id); f.gimSlowT = 0; f.gimWeakT = 0; f.blockHoldT = 0;
   f.ultUsed = false; f.ultAnnounced = false; f.ultGift = false; f.guardHp = 100;
   f.wins = game.king.streak[slot] || 0;
+  if (game.kingLocal && !game.online) kingApplyEntrantControl(f, slot);
 }
 function kingNextBout() {
   var k = game.king;
@@ -11331,6 +11692,11 @@ function kingNextBout() {
   player.introPhase = "approach"; cpu.introPhase = "approach";
   player._introPrevX = player.x; cpu._introPrevX = cpu.x;
   game.introTaunted = false; game.introTauntedCpu = false;
+  clearFighterInput(player); clearFighterInput(cpu);
+  if (game.kingLocal && !game.online) {
+    kingApplyEntrantControl(winnerF, winnerSlot);
+    updateKingTouchClass();
+  }
   document.body.classList.add("intro");
   game.mode = "intro"; game.modeT = 0; game.timer = 75;
   game.hitstop = 0; game.slowmo = 0; game.flash = 0;
@@ -11338,7 +11704,7 @@ function kingNextBout() {
   evInitRound();
   $("round-label").textContent = "👑 מלך הזירה · קרב " + k.bout;
   $("timer").textContent = "75"; $("timer").className = "";
-  syncHudNames(); updatePips(); updateBars(true); updateBenchHud();
+  syncHudNames(); updatePips(); updateBars(true); updateBenchHud(); updateKingTouchClass();
   announce("👑 " + kingSlotName(winnerSlot) + " נשאר!",
     "רצף " + k.streak[winnerSlot] + "/3 · " + Math.round(keepHp / winnerF.maxHp * 100) +
     "% חיים · נכנס: " + kingSlotName(nextSlot) +
@@ -11378,7 +11744,8 @@ function beginRound() {
       "פותחים ברנדום: " + player.def.name + " נגד " + cpu.def.name +
       " · בספסל: " + tagMemberName(tagBenchMember(0)) + " / " + tagMemberName(tagBenchMember(1)));
   } else announce("סיבוב " + game.round, player.def.name + " נגד " + cpu.def.name);
-  updateBars();
+  updateKingTouchClass();
+  updateBars(); updateBenchHud();
 }
 /* Shared teardown when leaving a fight for a menu screen (character
    select after a fight / from training): keeps mode, difficulty, arena
@@ -11388,6 +11755,8 @@ function resetFightToMenuState() {
   game.teams = null; game.tagKO = null; game.ult = null;
   game.floorLevel = 0; game.floorBroken = false; game.floorBreak = null; game.floorBreakX = 0;
   game.ev = null; game.ball = null; game.king = null; updateEvHud();
+  document.body.classList.remove("king-touch-active");
+  var bh0 = $("bench-hud"); if (bh0) bh0.hidden = true;
   debris = []; resetWalls(); hideCombo();
   document.body.classList.remove("fighting");
   document.body.classList.remove("intro");
@@ -11421,6 +11790,12 @@ function goToCharSelect() {
     }
     return;
   }
+  if (game.kingLocal && game.kingMode && !game.online) {
+    resetFightToMenuState();
+    game.kingMode = true; game.kingLocal = true; game.local = false;
+    enterKingLocalSetup(true);
+    return;
+  }
   var wasLocal = game.local || game.menuMode === "vs-friend";
   resetFightToMenuState();
   game.local = false;
@@ -11441,6 +11816,9 @@ function toMenu() {
   game.mode = "menu"; game.paused = false; game.training = false;
   game.local = false; game.localPaused = false;
   game.tagMode = false; game.teams = null; game.tagKO = null;
+  game.kingMode = false; game.kingLocal = false; game.ballMode = false;
+  document.body.classList.remove("king-touch-active");
+  var bh1 = $("bench-hud"); if (bh1) bh1.hidden = true;
   document.body.classList.remove("tag2v2");
   document.body.classList.remove("local-vs");
   var lpo = $("local-pause-overlay"); if (lpo) lpo.hidden = true;
@@ -11799,35 +12177,47 @@ function updateFighter(f, dt) {
 }
 
 /* ================= CPU AI ================= */
-function cpuPress(btn, dirRel) {
-  cpu.ai.dirRel = dirRel || "";
-  pressAttackBtn(cpu, btn);
+function aiPress(f, btn, dirRel) {
+  f.ai.dirRel = dirRel || "";
+  pressAttackBtn(f, btn);
 }
+function cpuPress(btn, dirRel) { aiPress(cpu, btn, dirRel); }
 function updateAI(dt) {
-  if (game.mode !== "fight" || game.training || game.local || !cpu || cpu.hp <= 0) return;
-  var d = DIFFS[game.diff], ai = cpu.ai;
-  var dist = player.x - cpu.x, adist = Math.abs(dist);
+  if (game.mode !== "fight" || game.training) return;
+  if (game.kingLocal && game.kingMode && !game.online) {
+    if (isCpuControlled(player)) updateAIFor(player, cpu, dt);
+    if (isCpuControlled(cpu)) updateAIFor(cpu, player, dt);
+    return;
+  }
+  if (game.local || game.online) return;
+  updateAIFor(cpu, player, dt);
+}
+function updateAIFor(f, opp, dt) {
+  if (game.mode !== "fight" || game.training || !f || f.hp <= 0) return;
+  if (game.ballMode && f !== cpu) return; /* ball AI is tuned for the right side */
+  var d = DIFFS[game.diff], ai = f.ai;
+  var dist = opp.x - f.x, adist = Math.abs(dist);
   if (game.ballMode && game.ball) {
     /* ball AI: same anti-spam rules — position under the ball, swing
        only when it is cleanly in range, block fast balls sometimes */
     var b = game.ball;
-    if (!canAct(cpu) || isAirborne(cpu)) { ai.holdDir = 0; return; }
+    if (!canAct(f) || isAirborne(f)) { ai.holdDir = 0; return; }
     var targetX = b.state === "play" && b.x > -1 ? clamp(b.x + b.vx * 0.32, 0.7, stageMaxX() - 0.4) : 2.7;
     ai.mag = d.mag;
-    ai.holdDir = Math.abs(targetX - cpu.x) > 0.42 ? Math.sign(targetX - cpu.x) : 0;
+    ai.holdDir = Math.abs(targetX - f.x) > 0.42 ? Math.sign(targetX - f.x) : 0;
     var incoming = b.state === "play" && b.lastSide === 0 && b.vx > 1.2;
-    if (incoming && b.power >= 4 && Math.abs(b.x - cpu.x) < 2.3 &&
+    if (incoming && b.power >= 4 && Math.abs(b.x - f.x) < 2.3 &&
         Math.random() < [0.25, 0.5, 0.75][game.diff]) {
-      ai.holdDir = 1; /* hold back (away from player) = block/deflect */
+      ai.holdDir = 1; /* hold back (away from opp) = block/deflect */
       ai.blockT = Math.max(ai.blockT, 0.3); ai.blockDir = "b";
       return;
     }
-    if (b.state === "play" && ballCanHit(cpu) && cpu.ballCd <= 0 &&
-        (cpu.ballStam == null || cpu.ballStam >= 34) &&
-        Math.abs(b.x - cpu.x) < [1.15, 1.45, 1.7][game.diff] && b.y > 0.35 && b.y < 2.5 &&
+    if (b.state === "play" && ballCanHit(f) && f.ballCd <= 0 &&
+        (f.ballStam == null || f.ballStam >= 34) &&
+        Math.abs(b.x - f.x) < [1.15, 1.45, 1.7][game.diff] && b.y > 0.35 && b.y < 2.5 &&
         Math.random() < [0.5, 0.78, 0.95][game.diff]) {
       var dirPick = b.y > 1.9 ? "u" : (Math.random() < 0.4 ? "f" : "");
-      cpuPress(["1", "2", "3", "4"][Math.floor(Math.random() * 4)], dirPick);
+      aiPress(f, ["1", "2", "3", "4"][Math.floor(Math.random() * 4)], dirPick);
     }
     return;
   }
@@ -11836,7 +12226,7 @@ function updateAI(dt) {
   if (ai.pendingBlock) {
     ai.reactT -= dt;
     if (ai.reactT <= 0) {
-      if (canAct(cpu) && !isAirborne(cpu) && player.state === "attack") {
+      if (canAct(f) && !isAirborne(f) && opp.state === "attack") {
         if (ai.pendingBlock.height === "duck") ai.crouchT = Math.max(ai.crouchT, ai.pendingBlock.dur);
         else {
           ai.blockT = Math.max(ai.blockT, ai.pendingBlock.dur);
@@ -11849,18 +12239,18 @@ function updateAI(dt) {
   }
   /* committed to the defensive reaction: do not start an attack/plan that
      would cancel the pending block before it can come up */
-  if (ai.pendingBlock && canAct(cpu) && !isAirborne(cpu)) { ai.holdDir = 0; return; }
+  if (ai.pendingBlock && canAct(f) && !isAirborne(f)) { ai.holdDir = 0; return; }
   /* committed block: hold it through the incoming attack (a slow
      ultimate especially) instead of thinking/attacking out of it */
-  if (ai.blockT > 0 && player.state === "attack" && canAct(cpu) && !isAirborne(cpu)) {
+  if (ai.blockT > 0 && opp.state === "attack" && canAct(f) && !isAirborne(f)) {
     ai.holdDir = 0; return;
   }
   /* AIR MASH RECOVERY (CPU): launched/stunned -> mash attack buttons to
      flip out after 7 presses, faster and more reliably on higher
      difficulties. Easy usually fails to escape in time; hard escapes
      fast. Training never reaches here: the dummy stays a dummy. */
-  if (cpu.state !== "launched" || cpu.mashLocked) ai.mashArmed = false;
-  if (cpu.state === "launched" && !cpu.mashLocked && !game.floorBreak && cpu.hp > 0 && !cpu.ko) {
+  if (f.state !== "launched" || f.mashLocked) ai.mashArmed = false;
+  if (f.state === "launched" && !f.mashLocked && !game.floorBreak && f.hp > 0 && !f.ko) {
     if (!ai.mashArmed) {
       ai.mashArmed = true; ai.mashT = 0; ai.plan = []; ai.floorIntent = false;
       ai.mashDelayT = [0.52, 0.3, 0.13][game.diff] * rand(0.8, 1.3);
@@ -11871,59 +12261,59 @@ function updateAI(dt) {
       if (ai.mashT <= 0) {
         ai.mashT = [0.37, 0.23, 0.145][game.diff] * rand(0.85, 1.2);
         if (Math.random() < [0.55, 0.82, 0.97][game.diff])
-          pressAttackBtn(cpu, ["1", "2", "3", "4"][Math.floor(Math.random() * 4)]);
+          pressAttackBtn(f, ["1", "2", "3", "4"][Math.floor(Math.random() * 4)]);
       }
     }
     ai.holdDir = 0;
     return;
   }
-  /* FLOOR BREAK: player launched inside the central zone -> jump and
+  /* FLOOR BREAK: opp launched inside the central zone -> jump and
      down+1. Hard almost always, normal sometimes, easy never. The plan
      is dropped so the smash replaces the normal juggle route. */
   if (ai.smashT > 0) {
     ai.smashT -= dt;
-    if (ai.smashT <= 0 && isAirborne(cpu) && player.state === "launched") cpuPress("1", "d");
+    if (ai.smashT <= 0 && isAirborne(f) && opp.state === "launched") aiPress(f, "1", "d");
     return;
   }
-  if (player.state !== "launched") { ai.floorDecided = false; ai.floorIntent = false; }
-  if (!ai.floorDecided && player.state === "launched" && cpu.comboHits >= 1 &&
-      !game.floorBroken && game.floorLevel === 0 && Math.abs(player.x) <= FLOOR_ZONE_X &&
-      ((canAct(cpu) && !isAirborne(cpu)) || (cpu.state === "attack" && cpu.connected))) {
+  if (opp.state !== "launched") { ai.floorDecided = false; ai.floorIntent = false; }
+  if (!ai.floorDecided && opp.state === "launched" && f.comboHits >= 1 &&
+      !game.floorBroken && game.floorLevel === 0 && Math.abs(opp.x) <= FLOOR_ZONE_X &&
+      ((canAct(f) && !isAirborne(f)) || (f.state === "attack" && f.connected))) {
     ai.floorDecided = true;
     var fbChance = game.diff === 2 ? 0.88 : game.diff === 1 ? 0.38 : 0;
     if (Math.random() < fbChance) { ai.floorIntent = true; ai.plan = []; }
   }
-  if (ai.floorIntent && canAct(cpu) && !isAirborne(cpu) && player.state === "launched") {
+  if (ai.floorIntent && canAct(f) && !isAirborne(f) && opp.state === "launched") {
     ai.floorIntent = false;
-    var jdir = Math.abs(player.x - cpu.x) > 0.75 ? Math.sign(player.x - cpu.x) : 0;
-    startJump(cpu, jdir, 0.75);
+    var jdir = Math.abs(opp.x - f.x) > 0.75 ? Math.sign(opp.x - f.x) : 0;
+    startJump(f, jdir, 0.75);
     ai.smashT = 0.3;
     return;
   }
   if (ai.planDelayT > 0) {
     ai.planDelayT -= dt;
-    if (ai.planDelayT <= 0 && ai.plan.length && cpu.comboHits === 0 && player.state !== "launched")
+    if (ai.planDelayT <= 0 && ai.plan.length && f.comboHits === 0 && opp.state !== "launched")
       ai.plan = []; /* the card whiffed/was blocked: no free combo route */
     if (ai.plan.length) return;
   }
-  if (ai.plan.length && cpu.state === "attack") {
-    var mv = getMove(cpu, cpu.moveId);
-    if (cpu.connected && cpu.stateT >= mv.cancelAt - 0.06) {
+  if (ai.plan.length && f.state === "attack") {
+    var mv = getMove(f, f.moveId);
+    if (f.connected && f.stateT >= mv.cancelAt - 0.06) {
       if (Math.random() < d.drop) ai.plan = []; /* lower difficulties drop combos */
       else {
         var next = ai.plan.shift();
-        cpuPress(next.btn, next.dir);
+        aiPress(f, next.btn, next.dir);
       }
-    } else if (!cpu.connected && cpu.stateT > mv.dur - 0.05) ai.plan = [];
+    } else if (!f.connected && f.stateT > mv.dur - 0.05) ai.plan = [];
     return;
   }
-  if (ai.plan.length && canAct(cpu)) {
+  if (ai.plan.length && canAct(f)) {
     var step = ai.plan.shift();
-    cpuPress(step.btn, step.dir);
+    aiPress(f, step.btn, step.dir);
     return;
   }
-  if (cpu.state === "getup" && Math.random() < 0.5) { ai.blockT = 0.45; ai.blockDir = "b"; ai.pendingBlock = null; }
-  if (!canAct(cpu) || isAirborne(cpu)) { ai.holdDir = 0; return; }
+  if (f.state === "getup" && Math.random() < 0.5) { ai.blockT = 0.45; ai.blockDir = "b"; ai.pendingBlock = null; }
+  if (!canAct(f) || isAirborne(f)) { ai.holdDir = 0; return; }
 
   ai.thinkT -= dt;
   if (ai.holdT > 0) { ai.holdT -= dt; if (ai.holdT <= 0) ai.holdDir = 0; }
@@ -11933,113 +12323,113 @@ function updateAI(dt) {
   ai.mag = d.mag;
   /* arena events: contest the heal orb, step out of telegraphed strikes */
   if (game.ev && game.ev.phase === "active" && (game.ev.kind === "orb" || game.ev.kind === "crowd") &&
-      cpu.hp < cpu.maxHp * 0.92 && Math.abs(cpu.x - game.ev.x) > 0.7 &&
+      f.hp < f.maxHp * 0.92 && Math.abs(f.x - game.ev.x) > 0.7 &&
       Math.random() < [0.35, 0.65, 0.9][game.diff]) {
-    ai.holdDir = Math.sign(game.ev.x - cpu.x); ai.holdT = 0.4; ai.mag = 1; return;
+    ai.holdDir = Math.sign(game.ev.x - f.x); ai.holdT = 0.4; ai.mag = 1; return;
   }
   if (game.ev && game.ev.phase === "active" && (game.ev.kind === "lightning" || game.ev.kind === "quake") &&
-      Math.abs(cpu.x - game.ev.x) < 1.1 && Math.random() < [0.3, 0.6, 0.9][game.diff]) {
-    ai.holdDir = cpu.x < game.ev.x ? -1 : 1; ai.holdT = 0.35; ai.mag = 1; return;
+      Math.abs(f.x - game.ev.x) < 1.1 && Math.random() < [0.3, 0.6, 0.9][game.diff]) {
+    ai.holdDir = f.x < game.ev.x ? -1 : 1; ai.holdT = 0.35; ai.mag = 1; return;
   }
-  /* punish a whiffed player attack in range */
-  if (player.state === "attack" && !player.connected && adist < 2.7 &&
-      player.stateT > getMove(player, player.moveId).hitAt && Math.random() < d.punish) {
-    var lch3 = charOf(cpu.def).launcher;
-    if (adist < 2.1) { cpuPress(lch3.btn, lch3.dir);
-      if (Math.random() < d.comboSkill) ai.plan = planAfterLauncher(cpu.def); }
-    else cpuPress("1", "f");
+  /* punish a whiffed opp attack in range */
+  if (opp.state === "attack" && !opp.connected && adist < 2.7 &&
+      opp.stateT > getMove(opp, opp.moveId).hitAt && Math.random() < d.punish) {
+    var lch3 = charOf(f.def).launcher;
+    if (adist < 2.1) { aiPress(f, lch3.btn, lch3.dir);
+      if (Math.random() < d.comboSkill) ai.plan = planAfterLauncher(f.def); }
+    else aiPress(f, "1", "f");
     return;
   }
   /* do not walk into an active attack */
-  if (player.state === "attack" && adist > 1.9 && adist < 3.6 && Math.random() < 0.55) {
+  if (opp.state === "attack" && adist > 1.9 && adist < 3.6 && Math.random() < 0.55) {
     ai.holdDir = 0; ai.blockT = Math.max(ai.blockT, 0.3); ai.blockDir = "b"; return;
   }
   /* 2v2 CPU team: swap out when hurt, or sometimes to change matchup;
      never when the partner is dead (trySwap enforces every rule) */
-  if (game.tagMode && game.teams && canAct(cpu) && !isAirborne(cpu)) {
-    var cpuBench = tagBenchMember(1);
-    if (cpuBench && !cpuBench.dead && game.teams[1].swapCd <= 0) {
-      var cpuFrac = cpu.hp / cpu.maxHp, benchFrac = cpuBench.hp / cpuBench.maxHp;
-      var swapChance = cpuFrac < 0.32 && benchFrac > cpuFrac + 0.18 ? [0.35, 0.6, 0.85][game.diff]
-        : cpuFrac < 0.55 && benchFrac > 0.85 ? 0.08 : 0.012;
-      if (Math.random() < swapChance) { ai.plan = []; trySwap(cpu); return; }
+  if (game.tagMode && game.teams && canAct(f) && !isAirborne(f)) {
+    var fBench = tagBenchMember(tagSideOf(f));
+    if (fBench && !fBench.dead && game.teams[tagSideOf(f)].swapCd <= 0) {
+      var fFrac = f.hp / f.maxHp, benchFrac = fBench.hp / fBench.maxHp;
+      var swapChance = fFrac < 0.32 && benchFrac > fFrac + 0.18 ? [0.35, 0.6, 0.85][game.diff]
+        : fFrac < 0.55 && benchFrac > 0.85 ? 0.08 : 0.012;
+      if (Math.random() < swapChance) { ai.plan = []; trySwap(f); return; }
     }
   }
-  if (ultReady(cpu) && !isAirborne(player) &&
-      player.state !== "down" && player.state !== "getup" && player.state !== "launched") {
-    var ultMv = getMove(cpu, "ult");
+  if (ultReady(f) && !isAirborne(opp) &&
+      opp.state !== "down" && opp.state !== "getup" && opp.state !== "launched") {
+    var ultMv = getMove(f, "ult");
     var inUltRange = adist < ultMv.range + 0.75;
-    var playerBlocking = blockDirOf(player) === "b";
-    var playerWhiffing = player.state === "attack" && !player.connected &&
-      player.stateT > getMove(player, player.moveId).hitAt;
-    /* hard CPU baits a blocking player instead of donating the ultimate;
+    var oppBlocking = blockDirOf(opp) === "b";
+    var oppWhiffing = opp.state === "attack" && !opp.connected &&
+      opp.stateT > getMove(opp, opp.moveId).hitAt;
+    /* hard CPU baits a blocking opp instead of donating the ultimate;
        any CPU loves punishing a whiff with it */
-    var ultChance = playerWhiffing ? [0.5, 0.8, 0.95][game.diff]
-      : playerBlocking ? [0.4, 0.3, 0.1][game.diff]
+    var ultChance = oppWhiffing ? [0.5, 0.8, 0.95][game.diff]
+      : oppBlocking ? [0.4, 0.3, 0.1][game.diff]
       : [0.45, 0.72, 0.9][game.diff];
     if (inUltRange && Math.random() < ultChance) {
-      ai.plan = []; cpuPress("ult", ""); return;
+      ai.plan = []; aiPress(f, "ult", ""); return;
     }
     if (!inUltRange && adist < ultMv.range + 2.4 && Math.random() < 0.5) {
       ai.holdDir = toward; ai.holdT = rand(0.25, 0.5); return; /* walk into ult range */
     }
   }
-  if (isAirborne(player) && player.vy < 1.5 && adist < 2.4 && Math.random() < d.block + 0.3) {
-    var lch = charOf(cpu.def).launcher;
-    cpuPress(lch.btn, lch.dir); /* this character's own launcher as anti-air */
-    if (Math.random() < d.comboSkill) ai.plan = planAfterLauncher(cpu.def);
+  if (isAirborne(opp) && opp.vy < 1.5 && adist < 2.4 && Math.random() < d.block + 0.3) {
+    var lch = charOf(f.def).launcher;
+    aiPress(f, lch.btn, lch.dir); /* this character's own launcher as anti-air */
+    if (Math.random() < d.comboSkill) ai.plan = planAfterLauncher(f.def);
     return;
   }
   var roll = Math.random();
   /* lower difficulties let long juggles end instead of re-launching forever */
-  if (player.state === "launched" && cpu.comboHits > 2 + game.diff * 3) {
+  if (opp.state === "launched" && f.comboHits > 2 + game.diff * 3) {
     ai.holdDir = 0; ai.blockT = Math.max(ai.blockT, 0.25); ai.blockDir = "b"; return;
   }
   if (adist > 3.2) {
-    if (roll < 0.16 * d.aggression) startDash(cpu, toward);
-    else if (roll < 0.3 && adist < 5.4) { startJump(cpu, toward); ai.plan = [{ btn: "3", dir: "uf" }]; }
-    else if (roll < 0.42) { cpuPress("3", "df"); } /* sliding kick approach */
+    if (roll < 0.16 * d.aggression) startDash(f, toward);
+    else if (roll < 0.3 && adist < 5.4) { startJump(f, toward); ai.plan = [{ btn: "3", dir: "uf" }]; }
+    else if (roll < 0.42) { aiPress(f, "3", "df"); } /* sliding kick approach */
     else { ai.holdDir = toward; ai.holdT = rand(0.3, 0.7); }
   } else if (adist > 1.8) {
     if (roll < 0.34 * d.aggression) { ai.holdDir = toward; ai.holdT = rand(0.22, 0.45); }
-    else if (roll < 0.5) cpuPress(Math.random() < 0.5 ? "3" : "1", "f");
-    else if (roll < 0.62) cpuPress("4", "df"); /* flying knee */
-    else if (roll < 0.74) startDash(cpu, toward);
+    else if (roll < 0.5) aiPress(f, Math.random() < 0.5 ? "3" : "1", "f");
+    else if (roll < 0.62) aiPress(f, "4", "df"); /* flying knee */
+    else if (roll < 0.74) startDash(f, toward);
     else if (roll < 0.86) { ai.blockT = rand(0.25, 0.5); ai.blockDir = "b"; ai.holdDir = 0; }
     else { ai.holdDir = -toward; ai.holdT = rand(0.2, 0.4); }
   } else {
     ai.holdDir = 0;
-    /* WALL BREAK: player pinned to an unbroken wall -> corrected input
-       (away from the wall + 4 = back+4 relative to the player) */
-    if (wallBreakReady(cpu) && Math.random() < [0.25, 0.6, 0.92][game.diff]) {
-      cpuPress("4", "b");
+    /* WALL BREAK: opp pinned to an unbroken wall -> corrected input
+       (away from the wall + 4 = back+4 relative to the opp) */
+    if (wallBreakReady(f) && Math.random() < [0.25, 0.6, 0.92][game.diff]) {
+      aiPress(f, "4", "b");
       return;
     }
-    /* throws: punish a blocking/camping player, mix in at close range */
-    var playerBlocking = blockDirOf(player) === "b";
-    if (adist < 1.5 && player.y <= 0.35 && player.crouchAmt <= 0.5 &&
-        Math.random() < (playerBlocking ? 0.55 * d.aggression + 0.2 : 0.13 * d.aggression)) {
-      startThrow(cpu, Math.random() < 0.5 ? 1 : 2);
+    /* throws: punish a blocking/camping opp, mix in at close range */
+    var oppBlocking = blockDirOf(opp) === "b";
+    if (adist < 1.5 && opp.y <= 0.35 && opp.crouchAmt <= 0.5 &&
+        Math.random() < (oppBlocking ? 0.55 * d.aggression + 0.2 : 0.13 * d.aggression)) {
+      startThrow(f, Math.random() < 0.5 ? 1 : 2);
       return;
     }
     var atk = 0.34 + 0.5 * d.aggression; /* easy often just waits/blocks */
     if (roll < 0.4 * d.aggression + 0.1) {
       /* this character's signature combo route */
-      var plan = signaturePlan(cpu.def);
+      var plan = signaturePlan(f.def);
       var first = plan.shift();
       if (Math.random() < d.comboSkill) ai.plan = plan;
       else ai.plan = plan.slice(0, 2);
       if (first.dir === "d") ai.crouchT = 0.35;
-      cpuPress(first.btn, first.dir);
+      aiPress(f, first.btn, first.dir);
     } else if (roll < 0.4 * d.aggression + 0.22) {
-      var lch2 = charOf(cpu.def).launcher;
-      cpuPress(lch2.btn, lch2.dir); /* raw launcher, character-specific input */
-      if (Math.random() < d.comboSkill) ai.plan = planAfterLauncher(cpu.def);
+      var lch2 = charOf(f.def).launcher;
+      aiPress(f, lch2.btn, lch2.dir); /* raw launcher, character-specific input */
+      if (Math.random() < d.comboSkill) ai.plan = planAfterLauncher(f.def);
     } else if (roll < atk) {
       ai.crouchT = 0.35;
-      cpuPress(Math.random() < 0.5 ? "1" : "4", Math.random() < 0.5 ? "d" : "df"); /* low / sweep */
+      aiPress(f, Math.random() < 0.5 ? "1" : "4", Math.random() < 0.5 ? "d" : "df"); /* low / sweep */
     } else if (roll < atk + 0.1) {
-      cpuPress(["1", "2", "3", "4"][Math.floor(Math.random() * 4)],
+      aiPress(f, ["1", "2", "3", "4"][Math.floor(Math.random() * 4)],
                ["b", "db", "ub", ""][Math.floor(Math.random() * 4)]); /* retreating variants */
     } else if (roll < atk + 0.28) {
       ai.blockT = rand(0.3, 0.6);
@@ -12105,7 +12495,7 @@ function resetTrainingPositions() {
 function startTraining() {
   ensureAudio();
   rollArenaForMatch();
-  game.ballMode = false; game.kingMode = false; game.ball = null;
+  game.ballMode = false; game.kingMode = false; game.kingLocal = false; game.king = null; game.ball = null;
   game.tagMode = false; game.teams = null; game.tagKO = null;
   document.body.classList.remove("tag2v2");
   game.local = false; game.localPaused = false;
@@ -14709,7 +15099,6 @@ function frame(now) {
     ["#ffd34d", "#ffffff", "#22d3ee"]][game.arena] || ["#ffffff", "#ffd34d", "#7dd3fc"];
     spawnParticles(cam.x + rand(-7, 7), rand(0.4, 3.4), ambCols[Math.floor(Math.random() * 3)], 1, 0.35, 0.25, rand(1.2, 2.2), 2.2, -0.6);
   }
-  game.modeT += dt;
   if (game.mode === "menu") {
     /* attract mode: fighters bounce, shadow-box, face off behind the panel */
     menuDemoT -= dt;
@@ -14792,6 +15181,11 @@ function setStick(ax, ay) {
     updateInputDisplay();
     return;
   }
+  if (game.kingLocal && game.kingMode) {
+    var tf = kingTouchFighter();
+    if (tf) setStickFor(tf, ax, ay);
+    return;
+  }
   setStickFor(player, ax, ay);
 }
 function localBtnDown(id) {
@@ -14805,11 +15199,23 @@ function localBtnDown(id) {
     if (typeof netMaybeProduceEarly === "function") netMaybeProduceEarly();
     return;
   }
+  if (game.kingLocal && game.kingMode) {
+    var tf2 = kingTouchFighter();
+    if (!tf2) return; /* touch entrant waits in the queue */
+    tf2.heldBtns[id] = performance.now();
+    pressAttackFor(tf2, id);
+    return;
+  }
   if (player) player.heldBtns[id] = performance.now();
   pressAttack(id);
 }
 function localBtnUp(id) {
   if (game.online) { delete netLocal.held[id]; return; }
+  if (game.kingLocal && game.kingMode) {
+    var tf3 = kingTouchFighter();
+    if (tf3) delete tf3.heldBtns[id];
+    return;
+  }
   if (player) delete player.heldBtns[id];
 }
 function updateInputDisplay() {
@@ -14848,8 +15254,8 @@ function updateStickJumpFor(f, dt) {
   } else f._stickUpT = 0;
 }
 function updatePlayerStick(dt) {
-  updateStickJumpFor(player, dt);
-  if (game.local) updateStickJumpFor(cpu, dt);
+  if (isHuman(player)) updateStickJumpFor(player, dt);
+  if (game.local && isHuman(cpu)) updateStickJumpFor(cpu, dt);
 }
 function pressAttackFor(f, id) {
   ensureAudio();
@@ -14862,7 +15268,8 @@ function pressAttackFor(f, id) {
   if (f && game.mode === "fight") pressAttackBtn(f, id);
 }
 function pressAttack(id) {
-  /* touch/keyboard entry: in local mode only the two controllers play */
+  /* touch/keyboard entry: in local mode only the controllers play —
+     except the local-king touch entrant, routed by localBtnDown */
   if (game.local && !game.online) return;
   pressAttackFor(player, id);
 }
@@ -14993,7 +15400,8 @@ window.addEventListener("keydown", function (e) {
       return;
     }
   }
-  if (game.local && !game.online && (game.mode === "fight" || game.mode === "intro")) return; /* two controllers only */
+  if (game.local && !game.online && (game.mode === "fight" || game.mode === "intro") &&
+      !(game.kingLocal && game.kingMode && kingTouchEntrant() >= 0)) return; /* controllers only */
   if (e.code === "KeyQ" && !e.repeat && game.mode === "fight") {
     e.preventDefault(); localBtnDown("swap"); return;
   }
@@ -15035,7 +15443,7 @@ window.addEventListener("keydown", function (e) {
         var dir = KEYDIRS[e.code][0];
         if (lastFlick.dir === dir && now - lastFlick.t < 300 && player) {
           if (game.online) { netLocal.dash = dir; if (typeof netMaybeProduceEarly === "function") netMaybeProduceEarly(); }
-          else startDash(player, dir);
+          else startDash(game.kingLocal && game.kingMode ? (kingTouchFighter() || player) : player, dir);
         }
         lastFlick = { dir: dir, t: now };
       }
@@ -15077,7 +15485,7 @@ var padDiag = { api: null, rawSlots: 0, rawSeen: 0, error: "", everSeen: false,
 /* two stable controller slots: slot 0 = שחקן 1, slot 1 = שחקן 2 (local VS).
    A slot keeps its gamepad index until that pad disconnects; a reconnected
    pad fills the first free slot. */
-var padSlots = [0, 1, 2, 3].map(function () {
+var padSlots = [0, 1, 2, 3, 4, 5].map(function () { /* up to 6: local king entrants */
   return { index: -1, prev: [], heldAtk: {}, stickActive: false, navDir: "", navT: 0 };
 });
 var PAD_ATK = { 2: "1", 3: "2", 0: "3", 1: "4" }; /* Square, Triangle, Cross, Circle */
@@ -15188,6 +15596,13 @@ function padEnvDiag() {
 }
 function connectedPadCount() { return connectedPads().length; }
 function slotFighter(slot) {
+  if (game.kingLocal && game.kingMode && game.king && !game.online) {
+    var entrant = kingEntrantForPadSlot(slot);
+    if (entrant < 0) return null;
+    if (game.king.active[0] === entrant) return player;
+    if (game.king.active[1] === entrant) return cpu;
+    return null; /* waiting in the queue: pad wakes up on entry */
+  }
   if (game.tagMode && game.local && game.tagPads >= 4) return slot < 2 ? player : cpu;
   return slot === 0 ? player : slot === 1 ? cpu : null;
 }
@@ -15217,6 +15632,7 @@ function tagActiveSlot(side) {
 }
 function slotIsActiveDriver(slot) {
   if (!game.local || game.online) return slot === 0;
+  if (game.kingLocal && game.kingMode) return !!slotFighter(slot);
   if (game.tagMode && game.tagPads >= 4) {
     if (!game.teams) return slot < 2;
     return slot === tagActiveSlot(0) || slot === tagActiveSlot(1);
@@ -15282,6 +15698,8 @@ function updatePadStatusUI() {
 function updateFriendLockUI() {
   var n = connectedPadCount(), btn = $("btn-vs-friend");
   updatePadStatusUI();
+  var kingBadge = $("king-local-badge");
+  if (kingBadge) kingBadge.textContent = "🎮 מחוברים: " + n + " שלטים";
   var tagBtn = $("btn-tag-local");
   if (tagBtn) {
     tagBtn.classList.toggle("locked", n < 2);
@@ -15303,9 +15721,18 @@ function updateFriendLockUI() {
 }
 function showFriendLocked() {
   updateFriendLockUI();
+  /* reachable from rematch/restart too: never leave a hidden menu
+     behind the end/pause overlay */
+  game.mode = "menu"; game.local = false; game.localPaused = false; game.paused = false;
+  document.body.classList.remove("fighting", "intro", "local-vs");
+  $("end-overlay").hidden = true;
+  $("pause-overlay").hidden = true;
+  $("local-pause-overlay").hidden = true;
+  $("menu-overlay").hidden = false;
   showMenuScreen("friend");
 }
 function enterLocalSelect(preserve) {
+  game.kingLocal = false; game.kingMode = false; game.king = null;
   game.menuMode = "vs-friend";
   if (preserve && game.localSel && game.localSel.p1 != null) {
     /* back from a fight: same two fighters under the cursors, unlocked */
@@ -15512,22 +15939,38 @@ function updatePadAssignments() {
   document.body.classList.toggle("pad-connected", n > 0);
   if (n !== was) {
     updateFriendLockUI();
+    if (game.mode === "menu" && game.menuScreen === "kinglocal" && game.kingLocal) renderKingLocalSetup();
     if (n > was && game.mode === "menu") sfx.ui();
     if (n >= 2 && game.mode === "menu" && game.menuScreen === "friend") enterLocalSelect();
     if (n >= 2 && game.mode === "menu" && game.menuScreen === "tag" && game.tagMode && game.menuMode === "vs-friend") enterLocalSelect();
     if (n >= 1 && was === 0 && game.mode === "menu" &&
         !(game.menuMode === "vs-friend" && game.menuScreen === "select")) padFocusFirst();
   }
-  /* local hot-plug: fewer than two pads mid-select/mid-fight = safe pause */
-  var inLocalFlow = (game.local && !game.online) || (game.menuMode === "vs-friend" && game.menuScreen === "select" && game.mode === "menu");
-  var needPads = game.tagMode && game.tagPads >= 4 ? 4 : 2;
-  var needPause = inLocalFlow && n < needPads &&
-    (game.mode === "fight" || game.mode === "intro" || game.menuScreen === "select");
+  /* local hot-plug: pause only when a pad that is DRIVING right now is
+     gone. A bench/queue pad disconnecting no longer freezes the fight;
+     the pause lands when their turn actually comes (swap / next bout). */
+  var requiredSlots = null;
+  if (game.mode === "menu" && game.menuMode === "vs-friend" && game.menuScreen === "select") {
+    requiredSlots = game.tagMode && game.tagPads >= 4 ? [0, 1, 2, 3] : [0, 1];
+  } else if (game.local && !game.online &&
+             (game.mode === "fight" || game.mode === "intro" || game.mode === "roundEnd")) {
+    if (game.kingLocal && game.kingMode && game.king) {
+      requiredSlots = game.king.active.map(function (slot) {
+        return kingPadSlotForEntrant(slot);
+      }).filter(function (sl) { return sl >= 0; });
+    } else if (game.tagMode && game.tagPads >= 4 && game.teams) {
+      requiredSlots = [tagActiveSlot(0), tagActiveSlot(1)];
+    } else requiredSlots = [0, 1];
+  }
+  var missingSlots = requiredSlots
+    ? requiredSlots.filter(function (sl) { return !padSlots[sl] || padSlots[sl].index < 0; })
+    : [];
+  var needPause = missingSlots.length > 0;
   if (needPause && !game.localPaused) {
     game.localPaused = true;
     [player, cpu].forEach(function (f) { if (f) { setStickFor(f, 0, 0); f.heldBtns = {}; } });
     $("local-pause-msg").textContent =
-      "קרב מקומי צריך " + needPads + " שלטים מחוברים. כרגע מחוברים: " + n + "/" + needPads + ". חברו בחזרה את השלט החסר והקרב ימשיך מאותו מקום — בלי קלט תקוע.";
+      "השלט של מי שבזירה התנתק (שלט " + (missingSlots[0] + 1) + "). חברו אותו בחזרה ולחצו על כפתור בו — הקרב ימשיך מאותו מקום, בלי קלט תקוע.";
     $("local-pause-overlay").hidden = false;
   } else if (!needPause && game.localPaused && !game.online) {
     game.localPaused = false;
@@ -15651,16 +16094,34 @@ function pollPadSlot(slot, gp) {
     st.prev = btns;
     return;
   }
+  if (game.mode === "menu" && game.menuScreen === "kinglocal" && game.kingLocal) {
+    var kEntrant = kingEntrantForPadSlot(slot);
+    if (kEntrant >= 0) {
+      ensureAudio();
+      if (navFire === "left") kingLocalCycleChar(kEntrant, -1);
+      else if (navFire === "right") kingLocalCycleChar(kEntrant, 1);
+      else if (slot === 0 && navFire === "up") kingLocalCycleArena(-1);
+      else if (slot === 0 && navFire === "down") kingLocalCycleArena(1);
+      if (edge(3)) kingLocalCycleType(kEntrant);       /* Triangle/Y: type */
+      if (edge(0)) startKingLocalMatch();              /* Cross/A: start */
+      if (edge(1) && slot === 0) showMenuScreen("king"); /* Circle/B: back */
+      st.prev = btns;
+      return;
+    }
+    /* no pad entrant for this slot: fall through to menu navigation */
+  }
   if (slot >= 1 && (!game.local || game.online)) { st.prev = btns; return; } /* extra pads only play local VS */
-  if (game.local && !game.online && !inMenu && game.tagMode && game.tagPads >= 4 &&
+  if (game.local && !game.online && !inMenu &&
+      ((game.tagMode && game.tagPads >= 4) || (game.kingLocal && game.kingMode)) &&
       !slotIsActiveDriver(slot)) {
-    /* bench player waits: their pad does nothing until the swap brings
-       them in (the active partner presses L1 to hand over) */
+    /* bench/queue player waits: their pad does nothing until the swap
+       or the next bout brings them in */
     if (edge(9) || edge(16)) setPaused(!game.paused);
     st.prev = btns;
     return;
   }
-  if (game.local && !game.online && slot >= 2 && !(game.tagMode && game.tagPads >= 4)) {
+  if (game.local && !game.online && slot >= 2 &&
+      !(game.tagMode && game.tagPads >= 4) && !(game.kingLocal && game.kingMode)) {
     st.prev = btns; return;
   }
   if (!inMenu && (stickOn || st.stickActive)) {
@@ -16494,7 +16955,7 @@ updateFighterIdentity(game.selected);
    place in the flow (same path as CPU, minus difficulty, when it lands). */
 function showMenuScreen(name) {
   game.menuScreen = name;
-  ["main", "vs", "diff", "friend", "online", "select", "tag", "ball"].forEach(function (n) {
+  ["main", "vs", "diff", "friend", "online", "select", "tag", "ball", "king", "kinglocal"].forEach(function (n) {
     $("screen-" + n).hidden = n !== name;
   });
   if (name === "select") {
@@ -16545,8 +17006,10 @@ function showMenuScreen(name) {
       updateFighterIdentity(game.selected);
     }
   }
-  if (name === "vs" || name === "friend" || name === "tag") updateFriendLockUI();
-  var friendSelect = name === "select" && game.menuMode === "vs-friend";
+  if (name === "vs" || name === "friend" || name === "tag" || name === "king") updateFriendLockUI();
+  if (name === "kinglocal" && game.kingLocal) renderKingLocalSetup();
+  var friendSelect = (name === "select" && game.menuMode === "vs-friend") ||
+    (name === "kinglocal" && kingPadEntrantCount() > 0);
   if (padState.connected && !friendSelect) padFocusFirst(); /* pad users always see where they are */
 }
 function menuBack() {
@@ -16559,10 +17022,12 @@ function menuBack() {
       : game.tagMode && (game.menuMode === "vs-friend" || game.menuMode === "vs-online") ? "tag"
       : game.menuMode === "vs-friend" || game.menuMode === "vs-online" ? "vs" : "diff");
   }
+  else if (game.menuScreen === "kinglocal") showMenuScreen("king");
+  else if (game.menuScreen === "king") showMenuScreen("vs");
   else if (game.menuScreen === "tag" || game.menuScreen === "ball") showMenuScreen("vs");
   else if (game.menuScreen === "online" && game.ballMode) showMenuScreen("ball");
   else if (game.menuScreen === "friend" && game.ballMode) showMenuScreen("ball");
-  else if (game.menuScreen === "online" && game.kingMode) showMenuScreen("vs");
+  else if (game.menuScreen === "online" && game.kingMode) showMenuScreen("king");
   else if (game.menuScreen === "online" && game.tagMode) showMenuScreen("tag");
   else if (game.menuScreen === "friend" && game.tagMode) showMenuScreen("tag");
   else if (game.menuScreen === "diff" || game.menuScreen === "friend" || game.menuScreen === "online") showMenuScreen("vs");
@@ -16574,6 +17039,8 @@ function menuAdvance() {
   else if (game.menuScreen === "vs") { game.menuMode = "vs-cpu"; showMenuScreen("diff"); }
   else if (game.menuScreen === "diff") showMenuScreen("select");
   else if (game.menuScreen === "ball") { game.ballMode = true; game.kingMode = false; game.tagMode = false; game.menuMode = "vs-cpu"; showMenuScreen("diff"); }
+  else if (game.menuScreen === "king") enterKingLocalSetup(false);
+  else if (game.menuScreen === "kinglocal") startKingLocalMatch();
   else if (game.menuScreen === "friend") showMenuScreen(game.tagMode ? "tag" : "vs");
   else if (game.menuScreen === "tag") { game.tagMode = true; game.menuMode = "vs-cpu"; game.tagSel = { p: [], c: [], cursor: 0 }; showMenuScreen("diff"); }
   else if (game.menuScreen === "select") {
@@ -16591,9 +17058,53 @@ $("btn-vs").addEventListener("click", function () { ensureAudio(); sfx.ui(); sho
 $("btn-vs-ball").addEventListener("click", function () { ensureAudio(); sfx.ui(); showMenuScreen("ball"); });
 $("btn-vs-king").addEventListener("click", function () {
   ensureAudio(); sfx.ui();
-  game.kingMode = true; game.ballMode = false; game.tagMode = false;
+  game.kingMode = true; game.kingLocal = false; game.ballMode = false; game.tagMode = false;
+  showMenuScreen("king");
+});
+$("btn-king-local").addEventListener("click", function () {
+  ensureAudio(); sfx.ui();
+  enterKingLocalSetup(false);
+});
+$("btn-king-online").addEventListener("click", function () {
+  ensureAudio(); sfx.ui();
+  game.kingMode = true; game.kingLocal = false; game.ballMode = false; game.tagMode = false;
   enterOnline();
 });
+/* king local setup controls (delegated: entrant rows re-render) */
+document.querySelectorAll("[data-king-count]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    ensureAudio(); sfx.ui();
+    game.kingLocalSel.count = +b.getAttribute("data-king-count");
+    renderKingLocalSetup();
+  });
+});
+document.querySelectorAll("[data-king-diff]").forEach(function (b) {
+  b.addEventListener("click", function () {
+    ensureAudio(); sfx.ui();
+    game.diff = +b.getAttribute("data-king-diff");
+    renderKingLocalSetup();
+  });
+});
+$("king-entrants").addEventListener("click", function (e) {
+  var t = e.target.closest ? e.target.closest("[data-king-type],[data-king-char]") : null;
+  if (!t) return;
+  ensureAudio();
+  if (t.hasAttribute("data-king-type")) kingLocalCycleType(+t.getAttribute("data-king-type"));
+  else {
+    var parts = t.getAttribute("data-king-char").split(":");
+    kingLocalCycleChar(+parts[0], +parts[1]);
+  }
+});
+$("btn-king-arena-prev").addEventListener("click", function () { ensureAudio(); kingLocalCycleArena(-1); });
+$("btn-king-arena-next").addEventListener("click", function () { ensureAudio(); kingLocalCycleArena(1); });
+$("btn-king-random").addEventListener("click", function () {
+  ensureAudio(); sfx.select();
+  game.kingLocalSel.entrants.forEach(function (e) {
+    e.char = Math.floor(Math.random() * FIGHTERS.length);
+  });
+  renderKingLocalSetup();
+});
+$("btn-king-start").addEventListener("click", function () { ensureAudio(); sfx.ui(); startKingLocalMatch(); });
 $("btn-ball-cpu").addEventListener("click", function () {
   ensureAudio(); sfx.ui();
   game.ballMode = true; game.kingMode = false; game.tagMode = false; game.menuMode = "vs-cpu";
@@ -16737,6 +17248,7 @@ $("btn-rematch").addEventListener("click", function () {
       $("end-sub").textContent = "ביקשת קרב חוזר — מחכים למארח…";
     }
   }
+  else if (game.kingLocal && game.kingMode) startKingLocalMatch();
   else if (game.local) startLocalMatch();
   else if (game.tagMode) startTagCpuMatch();
   else startMatch(true);
@@ -16787,6 +17299,7 @@ $("btn-restart").addEventListener("click", function () {
     if (net.role === "host") hostStartOnline(false);
     else netSend({ t: "rematch" });
   }
+  else if (game.kingLocal && game.kingMode) startKingLocalMatch();
   else if (game.local) startLocalMatch();
   else if (game.tagMode) startTagCpuMatch();
   else startMatch(true);
@@ -17830,6 +18343,17 @@ var _benchHudText = null, _benchHudClass = null;
 function updateBenchHud() {
   var el = $("bench-hud");
   if (!el) return;
+  if (game.kingLocal && game.kingMode && !game.online && game.king &&
+      (game.mode === "fight" || game.mode === "intro" || game.mode === "roundEnd")) {
+    el.hidden = false;
+    var kk = game.king;
+    var kt2 = "👑 קרב " + kk.bout + " · " + kingSlotName(kk.active[0]) + " נגד " + kingSlotName(kk.active[1]) +
+      (kk.queue.length ? " · בתור: " + kk.queue.map(kingSlotName).join(" ← ") : " · קרב אחרון!") +
+      " · המנצח נשאר עם החיים שלו";
+    if (kt2 !== _benchHudText) { _benchHudText = kt2; el.textContent = kt2; }
+    if (_benchHudClass !== "active") { _benchHudClass = "active"; el.className = "active"; }
+    return;
+  }
   if (game.online && game.kingMode && net.inMatch && game.king &&
       (game.mode === "fight" || game.mode === "intro" || game.mode === "roundEnd")) {
     el.hidden = false;
@@ -18844,6 +19368,8 @@ window.__arena = {
   goToCharSelect: goToCharSelect, hostReturnToSelect: hostReturnToSelect, netReturnToSelect: netReturnToSelect,
   netBotInput: netBotInput, explodeProj: explodeProj,
   kingNextBout: kingNextBout, kingSlotName: kingSlotName,
+  startKingLocalMatch: startKingLocalMatch, enterKingLocalSetup: enterKingLocalSetup,
+  kingLocalValidation: kingLocalValidation, updateAIFor: updateAIFor, isCpuControlled: isCpuControlled,
   netPackInput: netPackInput, netUnpackInput: netUnpackInput,
   netActiveSlots: netActiveSlots, netSlotIsActive: netSlotIsActive,
   maybeStartOnline: maybeStartOnline, netBuildPacket: netBuildPacket,
