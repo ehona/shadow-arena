@@ -746,7 +746,8 @@
 
   /* ---------- Main menu: actions ALWAYS visible (landscape fullscreen safe) ---------- */
   .menu-panel{display:flex;flex-direction:column;overflow:hidden}
-  .menu-scroll{overflow-y:auto;min-height:0;scrollbar-width:thin;padding-inline-end:2px;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .menu-scroll{overflow-y:auto;min-height:0;scrollbar-width:thin;padding-inline-end:2px;padding-bottom:18px;scroll-padding-bottom:18px;touch-action:pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .menu-scroll>*:last-child{margin-bottom:2px}
   .menu-actions{display:flex;gap:10px;padding-top:12px;flex:0 0 auto}
   .menu-actions .big-btn{flex:1.5 1 0;margin-top:0;width:auto}
   .menu-actions .ghost-btn{flex:1 1 0;margin-top:0;width:auto}
@@ -1464,7 +1465,7 @@
             <span class="mode-go">בחרו דמות ←</span>
           </button>
         </nav>
-        <div class="menu-note"><b>חדש — ארטסטייל רטרו אחיד!</b> כל 22 הדמויות עברו לאותו סגנון 16-ביט: פיקסלים גסים, קווי מתאר עבים, צבעים בולטים, רקעי פראלקס עם CRT ו-UI ארקייד. <b>לכל דמות גימיק משלה!</b> מומנטום לקאי, פארי לנורה, שריון הר לברק, ביט־דרופ ל־Ehona, גן שד ל־Kazuya, מאגר פצצות לנסראללה, לבבות לסטיבי, טעינת מתיחה לחגורה האלסטית, טעמי גלידה לפטריק ועוד — אייקון ומד מתחת לחיים, הסבר מלא ב"מהלכים וקומבואים" ובבחירת הדמות.<br><b>פטריק!</b> דמות 22: שולט בגלידה — כדורי וניל, שוקולד ותות, קוצי גביע, מערבולת סופט־סרב, הקפאת מוח, שלולית מחליקה, חרב ארטיק, פצצת סאנדיי ודאש משאית גלידה, עם אולטימייט מפולת גלידה והר סאנדיי. וגם <b>החגורה האלסטית</b> — גוף גומי שמתמתח כמו <b>Mr. Fantastic</b>. וגם <b>סטיבי</b> הרומנטיקן עם העקבים והסושי, <b>נסראללה</b> — כל סוגי הפצצות, ו־<b>Kazuya</b> — קראטה מישימה בלי טרנספורמציה.<br><b>2v2 אונליין = 4 מכשירים נפרדים!</b> ב־<b class="ltr">VS ← 2v2 ← Online</b>: המארח פותח חדר עם קוד, שלושה חברים מצטרפים מהמכשירים שלהם, כל אחד בוחר דמות משלו — קבוצה 1 נגד קבוצה 2. רק מי שבזירה משחק מהמכשיר שלו, החבר צופה מהספסל, והחלפה מעבירה את השליטה למכשיר של החבר. אם לוחם נופל, החבר נכנס לבד מול שניים בלי החלפה. אפשר גם למלא מקומות ריקים במחשב.<br><b>אולטימייט!</b> כשיורדים ל־<b>30% חיים</b> הכפתור נדלק בזהב: פעם אחת לסיבוב, לכל אחת מ־22 הדמויות אולטימייט ארוך וברור משלה עם <b>קאט־סין קולנועי</b> מלא אפקטים וסאונד אם פוגעים — וויף או חסימה משאירים אתכם חשופים. וגם: <b>אונליין 1v1 בחדר פרטי עם קוד</b>, קרב מקומי בשני שלטים, שבירת רצפה וקיר, ותמיכת שלט מלאה (PlayStation/Xbox).</div>
+        <div class="menu-note"><b>חדש — סבב מכות חתימה!</b> כל דמות מזי והלאה (17 דמויות) קיבלה 4 מכות חתימה משלה: צללית ותנוחה ייחודיות, תזמון משלה, צליל בקול הדמות ואפקט פגיעה נושאי — קלפי טאקי לזי, חותמת רשמית לביבי, סהרוני ירח ל־Sailor Moon, קפיצת בטן למנכ״ל בלובר, דקירת אף זהב לניגי, לייזר מצח ל־Kazuya, דריכת עקב לסטיבי, מתיחת גומי לחגורה האלסטית והטחת סאנדיי לפטריק. בטבלת המהלכים הן מסומנות ב־★.<br><b>מלך הזירה 4–6 גם מקומי!</b> ב־<b class="ltr">VS ← מלך הזירה ← מקומי</b>: לכל מתמודד שלט משלו, מגע או מחשב, המנצח נשאר עם החיים שנשארו לו. וגם: <b>רנדום דמות ורנדום זירה</b> בבחירת הדמויות, <b>6 שירי קרב</b> ברוטציה ובבורר למטה, ו־<b>2v2 אונליין = 4 מכשירים נפרדים</b> עם קוד חדר.<br><b>אולטימייט!</b> ב־<b>30% חיים</b> הכפתור נדלק בזהב: פעם אחת לסיבוב, לכל אחת מ־22 הדמויות קאט־סין משלה אם פוגעים — וויף או חסימה משאירים אתכם חשופים. וגם שבירת רצפה וקיר, אונליין 1v1 בחדר פרטי, ותמיכת שלט מלאה (PlayStation/Xbox).</div>
         <div class="pad-menu-status" id="pad-menu-status">🎮 שלט: בודק זיהוי… (אבחון שלט v3)</div>
       </div>
       <div class="music-picker" role="group" aria-label="בחירת מוזיקת קרב">
@@ -3229,6 +3230,304 @@ var CHAR_MOVES = {
   }
 };
 
+/* ================= Signature moves round (2026-12-29) =================
+   Fighters from Zay onward felt recycled: same template timings, same
+   poses, same whoosh. Each of those 17 fighters now owns FOUR signature
+   moves — their launcher, extender, ender and one thematic special —
+   with a distinct silhouette (pose archetype), distinct timing/lunge,
+   a voice-matched SFX contour and a themed hit FX pattern. Roles/kinds
+   are untouched (only the designated launcher pops a grounded rival),
+   damage stays within ~15% of before; what changes is identity.
+   Applied in getMove() on top of CHAR_MOVES overrides, so the shared
+   matrix, CPU plans, routes and online sim all see the same numbers.
+   p = pose archetype, s = SFX contour, fx = hit FX pattern, c = color. */
+var SIGMOVES = {
+  zay: { /* cards + beer: windmill throw, fan sweep, card waterfall */
+    db2: { p: "windmill", s: "rise", fx: "fan", c: "#f59e0b", dur: .66, hitAt: .26, lunge: -2.2, pop: 8.0 },
+    ub3: { p: "fanSweep", s: "fan", fx: "fan", c: "#22c55e", dur: .58, hitAt: .24, hop: 8.6, range: 2.5 },
+    b4:  { p: "slam", s: "rain", fx: "rain", c: "#3b82f6", dur: .70, hitAt: .33, lunge: 3.2, dmg: 15 },
+    f1:  { p: "point", s: "stab", fx: "streak", c: "#ff3b30", dur: .36, hitAt: .12 } },
+  bibi: { /* politician: declaration bubble, red carpet, official stamp */
+    u1:  { p: "cast", s: "ring", fx: "ring", c: "#38bdf8", dur: .66, hitAt: .24, lunge: 0.2, pop: 7.8 },
+    df3: { p: "slide", s: "swoop", fx: "ground", c: "#e11d48", dur: .60, hitAt: .26, lunge: 6.4 },
+    db4: { p: "slam", s: "stamp", fx: "stamp", c: "#38bdf8", dur: .74, hitAt: .35, dmg: 15.5 },
+    "1": { p: "point", s: "stab", fx: "streak", c: "#f8fafc", dur: .28, hitAt: .09, range: 1.8 } },
+  sailor: { /* moon goddess: gravity lift, crescent twirl, moonfall */
+    df2: { p: "cast", s: "ring", fx: "column", c: "#fde68a", dur: .64, hitAt: .25, lunge: 0.8, pop: 9.2 },
+    uf3: { p: "twirl", s: "sparkle", fx: "crescent", c: "#f9a8d4", dur: .54, hitAt: .22, hop: 8.4 },
+    d4:  { p: "slam", s: "fall", fx: "rain", c: "#93c5fd", dur: .72, hitAt: .33, dmg: 15 },
+    db1: { p: "windmill", s: "swoop", fx: "crescent", c: "#fbbf24", dur: .44, hitAt: .15 } },
+  bloober: { /* blue bear CEO: belly bounce, rising paw, table flip */
+    df2: { p: "bounce", s: "boing", fx: "ring", c: "#2b7cd3", dur: .70, hitAt: .28, lunge: 2.6, hop: 5.2, dmg: 11.5 },
+    uf3: { p: "rise", s: "rise", fx: "column", c: "#f59e0b", dur: .58, hitAt: .23 },
+    d4:  { p: "slam", s: "thud", fx: "debris", c: "#e11d48", dur: .80, hitAt: .37, dmg: 16.5 },
+    f2:  { p: "shoulder", s: "thud", fx: "streak", c: "#7dd3fc", dur: .46, hitAt: .16, lunge: 6.8, range: 2.0, dmg: 9.5 } },
+  raam: { /* mountain wind: spiral gust, leaf vortex, peak drop */
+    uf2: { p: "upperTwist", s: "swoop", fx: "column", c: "#84cc16", dur: .48, hitAt: .17, lunge: 5.8, hop: 6.8 },
+    df3: { p: "spin", s: "fan", fx: "fan", c: "#65a30d", dur: .46, hitAt: .19, lunge: 6.4 },
+    uf4: { p: "slam", s: "fall", fx: "rain", c: "#f97316", dur: .48, hitAt: .21, hop: 9.2 },
+    db1: { p: "windmill", s: "stab", fx: "streak", c: "#78716c", dur: .40, hitAt: .14 } },
+  tomovi: { /* tag duo: Movi ram, Tom knee, Movi slam, tag spin */
+    b2:  { p: "shoulder", s: "thud", fx: "streak", c: "#f97316", dur: .58, hitAt: .21, lunge: 4.2 },
+    u3:  { p: "archKick", s: "rise", fx: "column", c: "#22c55e", dur: .44, hitAt: .17, hop: 7.0 },
+    f4:  { p: "slam", s: "thud", fx: "debris", c: "#f97316", dur: .66, hitAt: .31, dmg: 16.5 },
+    f3:  { p: "spin", s: "fan", fx: "fan", c: "#fbbf24", dur: .48, hitAt: .20, lunge: 5.2 } },
+  tompearl: { /* the host: tray rise, tray return, grill slam, bowling */
+    uf1: { p: "rise", s: "rise", fx: "column", c: "#c0c8d4", dur: .54, hitAt: .19, hop: 7.0 },
+    ub1: { p: "windmill", s: "swoop", fx: "crescent", c: "#f97316", dur: .52, hitAt: .17, lunge: -2.4 },
+    d4:  { p: "slam", s: "thud", fx: "debris", c: "#ff7a1a", dur: .76, hitAt: .35, dmg: 16.5 },
+    f1:  { p: "shoulder", s: "roll", fx: "ground", c: "#1e3a8a", dur: .50, hitAt: .18, lunge: 1.0 } },
+  nigi: { /* pure gold: nose stab, coin sweep, treasure chest */
+    u4:  { p: "headbutt", s: "stab", fx: "streak", c: "#f5b921", dur: .70, hitAt: .27, lunge: 4.4, range: 2.6 },
+    db3: { p: "sweepLow", s: "roll", fx: "ground", c: "#fde68a", dur: .56, hitAt: .23, lunge: 4.4 },
+    b4:  { p: "slam", s: "thud", fx: "debris", c: "#b97e06", dur: .82, hitAt: .37, dmg: 17 },
+    u1:  { p: "cast", s: "sparkle", fx: "ring", c: "#fde68a", dur: .48, hitAt: .16 } },
+  doodlebob: { /* living sketch: pencil rise, eraser slide, ink splat */
+    d2:  { p: "rise", s: "scratch", fx: "column", c: "#f97316", dur: .46, hitAt: .16, lunge: 5.4 },
+    f3:  { p: "slide", s: "scratch", fx: "ground", c: "#f2f2f2", dur: .44, hitAt: .18, lunge: 6.6 },
+    df4: { p: "slam", s: "splat", fx: "splat", c: "#141021", dur: .52, hitAt: .22, hop: 6.4 },
+    f1:  { p: "windmill", s: "swoop", fx: "streak", c: "#ffffff", dur: .40, hitAt: .13 } },
+  hoodie: { /* tough sponge: shadow flip, rain punch, sneaker axe */
+    ub3: { p: "shadowDash", s: "swoop", fx: "crescent", c: "#334155", dur: .52, hitAt: .18, hop: 8.0, lunge: 3.6 },
+    df1: { p: "lunge", s: "rain", fx: "streak", c: "#7dd3fc", dur: .48, hitAt: .20, lunge: 6.4 },
+    f4:  { p: "stomp", s: "thud", fx: "debris", c: "#f97316", dur: .66, hitAt: .29, dmg: 16 },
+    db1: { p: "cast", s: "rain", fx: "rain", c: "#64748b", dur: .48, hitAt: .17 } },
+  caveman: { /* primitive sponge: club rise, roar knee, ground pound */
+    df2: { p: "rise", s: "thud", fx: "column", c: "#8a5a34", dur: .68, hitAt: .24, lunge: 3.8, hop: 5.0, dmg: 11 },
+    u3:  { p: "roar", s: "ring", fx: "ring", c: "#a3e635", dur: .62, hitAt: .27, lunge: 4.6 },
+    b4:  { p: "stomp", s: "thud", fx: "debris", c: "#78716c", dur: .74, hitAt: .33, lunge: 3.6, dmg: 16 },
+    uf1: { p: "lunge", s: "swoop", fx: "streak", c: "#f7c948", dur: .44, hitAt: .15, lunge: 7.4, hop: 7.8 } },
+  benadam: { /* just a guy: point up, shrug, awkward trip, slap */
+    u1:  { p: "point", s: "pop", fx: "ring", c: "#38bdf8", dur: .60, hitAt: .22, lunge: 2.8 },
+    f2:  { p: "shrug", s: "pop", fx: "fan", c: "#ffffff", dur: .56, hitAt: .24, lunge: 4.4 },
+    d4:  { p: "sweepLow", s: "fall", fx: "ground", c: "#94a3b8", dur: .68, hitAt: .30, lunge: 3.4, dmg: 15.5 },
+    "2": { p: "fanSweep", s: "splat", fx: "splat", c: "#f2c49b", dur: .40, hitAt: .15, range: 1.85 } },
+  kazuya: { /* Mishima karate + devil gene, no transformation */
+    df2: { p: "upperTwist", s: "zap", fx: "column", c: "#ef4444", dur: .48, hitAt: .17, lunge: 6.4, hop: 4.8 },
+    uf3: { p: "twirl", s: "zap", fx: "crescent", c: "#fca5a5", dur: .46, hitAt: .19, hop: 8.6, lunge: 7.4 },
+    b4:  { p: "archKick", s: "fall", fx: "debris", c: "#dc2626", dur: .64, hitAt: .31, dmg: 15.5 },
+    b1:  { p: "laserStill", s: "laser", fx: "streak", c: "#ef4444", dur: .52, hitAt: .20, lunge: 0 } },
+  nasrallah: { /* every kind of bomb: mine, sticky, barrel, rocket */
+    d2:  { p: "crouchPlant", s: "pop", fx: "ground", c: "#374151", dur: .66, hitAt: .26, lunge: 0.4 },
+    f3:  { p: "point", s: "stab", fx: "streak", c: "#ea580c", dur: .56, hitAt: .22, lunge: 2.2 },
+    f4:  { p: "slam", s: "thud", fx: "debris", c: "#92400e", dur: .78, hitAt: .36, dmg: 15.5 },
+    uf2: { p: "lunge", s: "swoop", fx: "streak", c: "#dc2626", dur: .50, hitAt: .18, lunge: 1.2 } },
+  stevie: { /* romantic: heel stomp, sushi tray, heel arc, serenade */
+    d3:  { p: "stomp", s: "stamp", fx: "stamp", c: "#e11d48", dur: .48, hitAt: .18, lunge: 4.4 },
+    f2:  { p: "fanSweep", s: "swoop", fx: "fan", c: "#fb7185", dur: .52, hitAt: .20, lunge: 2.4 },
+    uf4: { p: "archKick", s: "sparkle", fx: "crescent", c: "#fff1f2", dur: .54, hitAt: .22, hop: 8.8 },
+    b2:  { p: "cast", s: "ring", fx: "ring", c: "#fb7185", dur: .60, hitAt: .24, lunge: 1.6 } },
+  elastic: { /* rubber body: stretch uppercut, coil wrap, slingshot */
+    df2: { p: "rise", s: "boing", fx: "column", c: "#ff5d8f", dur: .68, hitAt: .27, range: 3.4, arm: 1.7 },
+    f3:  { p: "coil", s: "boing", fx: "fan", c: "#22c55e", dur: .68, hitAt: .30, range: 3.9 },
+    df4: { p: "lunge", s: "boing", fx: "streak", c: "#ffd3df", dur: .72, hitAt: .33, lunge: 8.4, hop: 7.4 },
+    f1:  { p: "stretch", s: "boing", fx: "streak", c: "#ff5d8f", dur: .58, hitAt: .22, range: 3.6, lunge: 0.6, arm: 2.0 } },
+  patrick: { /* ice-cream control: scoop pop, caramel, sundae slam */
+    df3: { p: "bounce", s: "boing", fx: "ring", c: "#fff3d6", dur: .62, hitAt: .24, lunge: 3.2 },
+    f2:  { p: "fanSweep", s: "splat", fx: "fan", c: "#d97706", dur: .64, hitAt: .26, lunge: 2.0 },
+    f4:  { p: "slam", s: "splat", fx: "splat", c: "#ff8fab", dur: .78, hitAt: .35, dmg: 16 },
+    db1: { p: "cast", s: "sparkle", fx: "ring", c: "#a5f3fc", dur: .54, hitAt: .19, lunge: 0.8 } }
+};
+/* per-fighter SFX voice for signature contours: [baseHz, wave, noiseHz, noiseType] */
+var SIG_VOICE = {
+  zay: [740, "square", 3600, "bandpass"], bibi: [392, "square", 1200, "bandpass"],
+  sailor: [1046, "sine", 4200, "highpass"], bloober: [146, "square", 520, "lowpass"],
+  raam: [440, "triangle", 900, "bandpass"], tomovi: [659, "square", 2600, "bandpass"],
+  tompearl: [330, "triangle", 700, "lowpass"], nigi: [988, "square", 4600, "highpass"],
+  doodlebob: [494, "sawtooth", 3400, "highpass"], hoodie: [220, "sine", 1500, "bandpass"],
+  caveman: [82, "sawtooth", 380, "lowpass"], benadam: [554, "triangle", 5000, "highpass"],
+  kazuya: [110, "sawtooth", 2600, "bandpass"], nasrallah: [92, "sawtooth", 360, "lowpass"],
+  stevie: [659, "triangle", 2600, "bandpass"], elastic: [196, "sine", 900, "bandpass"],
+  patrick: [523, "triangle", 3200, "bandpass"]
+};
+function sigMoveOf(def, moveId) {
+  var t = SIGMOVES[def.id];
+  return t ? t[moveId] || null : null;
+}
+/* Signature pose: one archetype = one silhouette. ext is the attack
+   extension (-0.42 wind-up .. 1 strike .. recovery), pp is progress.
+   Returns whole-body + limb adjustments; feet stay planted through
+   squash, never through lift, in grounded states. Mouths untouched. */
+function sigPose(mv, ext, pp) {
+  var S = mv.sig, e = clamp(ext, 0, 1), w = clamp(-ext / 0.42, 0, 1);
+  var arm = S.arm || 1;
+  var o = { rot: 0, sx: 1, sy: 1, x: 0, smear: 0,
+    armFdx: 0, armFdy: 0, armBdx: 0, armBdy: 0, armF: 0, armB: 0, armFsx: 1,
+    torsoR: 0, headR: 0, headX: 0, headY: 0, clothR: 0, clothDX: 0,
+    legLift: null, knee: 0.1, fist: 1 };
+  switch (S.p) {
+    case "rise": /* coil low, then stretch tall, fist to the sky */
+      o.sy = 1 + e * 0.16 - w * 0.10; o.sx = 1 - e * 0.06 + w * 0.08;
+      o.rot = -e * 0.10 + w * 0.06; o.armFdx = e * 16 * arm; o.armFdy = -e * 30 - w * 4;
+      o.armF = -e * 1.5; o.armFsx = 1 + e * 0.3 * arm; o.torsoR = -e * 0.15;
+      o.headY = -e * 4; o.headR = -e * 0.12; o.legLift = e * 0.5; o.knee = 0.7; break;
+    case "slam": /* cocked overhead, crash down wide and low */
+      o.sy = 1 + w * 0.09 - e * 0.20; o.sx = 1 - w * 0.04 + e * 0.18;
+      o.rot = -w * 0.08 + e * 0.20; o.armFdy = -w * 28 + e * 26; o.armFdx = e * 22;
+      o.armBdy = -w * 20 + e * 18; o.armBdx = e * 12; o.torsoR = -w * 0.15 + e * 0.35;
+      o.headY = e * 5; o.fist = 1 + e * 0.5; o.legLift = e * 0.25; o.knee = 0.9; break;
+    case "spin": /* double spin illusion, arms flung wide */
+      o.sx = Math.max(0.12, 1 - 0.9 * Math.abs(Math.sin(e * Math.PI * 1.5)));
+      o.sy = 1 + Math.sin(e * Math.PI) * 0.06; o.rot = e * 0.10;
+      o.armFdx = e * 26; o.armBdx = -e * 26; o.armFdy = -e * 8; o.armBdy = -e * 8;
+      o.clothR = -e * 0.7; o.clothDX = -e * 12; o.legLift = e * 0.9; o.knee = 0.5; break;
+    case "twirl": /* single spin, stretched tall, cloth flare */
+      o.sx = Math.max(0.16, 1 - 0.85 * Math.sin(e * Math.PI));
+      o.sy = 1 + e * 0.13; o.rot = -e * 0.08;
+      o.armFdx = e * 20; o.armFdy = -e * 24; o.armBdx = -e * 18; o.armBdy = -e * 16;
+      o.clothR = -e * 0.9; o.clothDX = -e * 14; o.legLift = e * 1.25; o.knee = 0.35; break;
+    case "lunge": /* horizontal torpedo, long and low */
+      o.sx = 1 + e * 0.30; o.sy = 1 - e * 0.14; o.rot = e * 0.16; o.x = e * 14;
+      o.armFdx = e * 34 * arm; o.armFsx = 1 + e * 0.7; o.armBdx = -e * 16;
+      o.torsoR = e * 0.3; o.headX = e * 5; o.legLift = e * 0.45; o.knee = 0.25; break;
+    case "slide": /* floor-level slide, body stretched along the ground */
+      o.sy = 1 - e * 0.38; o.sx = 1 + e * 0.26; o.rot = e * 0.14; o.x = e * 16;
+      o.torsoR = e * 0.35; o.headY = e * 6; o.armFdx = e * 24; o.armBdx = -e * 14;
+      o.legLift = e * 0.55; o.knee = 0.12; break;
+    case "sweepLow": /* deep crouch sweep, wide base */
+      o.sy = 1 - e * 0.34 - w * 0.08; o.sx = 1 + e * 0.20; o.rot = e * 0.10;
+      o.torsoR = e * 0.3; o.headY = e * 6; o.armFdx = e * 14; o.armBdx = -e * 18;
+      o.legLift = e * 0.62; o.knee = 0.1; break;
+    case "shoulder": /* torso twist, shoulder ram, head tucked */
+      o.sx = 1 + e * 0.14; o.rot = e * 0.12; o.x = e * 12;
+      o.torsoR = e * 0.45; o.headX = e * 6; o.headY = e * 3;
+      o.armFdx = e * 10; o.armBdx = -e * 16; o.legLift = e * 0.4; o.knee = 0.6; break;
+    case "point": /* still body, one straight pointing arm */
+      o.sx = 1 + e * 0.05; o.rot = e * 0.04;
+      o.armFdx = e * 36; o.armFdy = -e * 8; o.armFsx = 1 + e * 0.5;
+      o.armBdx = -e * 10; o.headR = -e * 0.12; o.headX = e * 3; break;
+    case "bounce": /* belly bounce: squash, bulge, pop forward */
+      var bq = Math.sin(e * Math.PI);
+      o.sy = 1 + bq * 0.18 - w * 0.14; o.sx = 1 - bq * 0.08 + w * 0.12;
+      o.rot = e * 0.08; o.x = e * 8; o.armFdx = e * 18; o.armBdx = -e * 14;
+      o.armFdy = e * 8; o.armBdy = e * 8; o.headY = -bq * 3;
+      o.legLift = e * 0.7; o.knee = 0.8; break;
+    case "stretch": /* rubber arm across the arena */
+      o.sx = 1 + e * 0.22; o.sy = 1 - e * 0.08; o.rot = e * 0.10;
+      o.armFdx = e * 44 * arm; o.armFsx = 1 + e * 1.3; o.armBdx = -e * 12;
+      o.torsoR = e * 0.2; o.fist = 1 + e * 0.6; break;
+    case "coil": /* both arms wrap around the rival */
+      o.sx = 1 + e * 0.16; o.rot = e * 0.12; o.torsoR = e * 0.4;
+      o.armFdx = e * 30 * arm; o.armBdx = e * 26; o.armF = -e * 1.2; o.armB = -e * 1.0;
+      o.armFsx = 1 + e * 0.8; o.clothR = -e * 0.5; break;
+    case "stomp": /* leg cocked high, stomped down with ground squash */
+      o.legLift = w * 1.5 + e * 0.35; o.knee = 0.4 + w * 0.8;
+      o.sy = 1 + w * 0.06 - Math.max(0, e - 0.55) * 0.36; o.sx = 1 + Math.max(0, e - 0.55) * 0.3;
+      o.rot = -w * 0.06 + e * 0.14; o.torsoR = e * 0.25;
+      o.armFdx = e * 16; o.armBdx = -e * 16; o.armFdy = -w * 14; break;
+    case "cast": /* both arms up and out, chest open to the sky */
+      o.sy = 1 + e * 0.10 - w * 0.06; o.sx = 1 + e * 0.08; o.rot = -e * 0.06;
+      o.armFdx = e * 18; o.armFdy = -e * 26; o.armBdx = -e * 16; o.armBdy = -e * 22;
+      o.headR = -e * 0.15; o.headY = -e * 3; o.clothR = e * 0.4; break;
+    case "headbutt": /* head thrust, torso pitched forward */
+      o.rot = e * 0.18; o.x = e * 10; o.sx = 1 + e * 0.10;
+      o.headX = e * 14; o.headY = e * 2; o.torsoR = e * 0.4;
+      o.armFdx = -e * 8; o.armBdx = -e * 16; o.legLift = e * 0.4; o.knee = 0.5; break;
+    case "shrug": /* arms up at the sides, head tilted, little bounce */
+      o.sy = 1 + e * 0.06 + Math.sin(e * Math.PI * 2) * 0.03; o.rot = e * 0.05;
+      o.armFdx = e * 10; o.armFdy = -e * 18; o.armBdx = -e * 12; o.armBdy = -e * 18;
+      o.headR = e * 0.18; o.headY = e * 2; break;
+    case "windmill": /* throwing arm rotates a full circle */
+      var wa = w * -1.2 + e * 4.6;
+      o.armFdx = Math.sin(wa) * 30; o.armFdy = -Math.cos(wa) * 24 + 6;
+      o.armF = -e * 2.2; o.torsoR = Math.sin(wa) * 0.2; o.rot = Math.sin(wa) * 0.07;
+      o.clothR = -e * 0.4; break;
+    case "fanSweep": /* both hands sweep a wide fan across */
+      o.sx = 1 + e * 0.14; o.rot = e * 0.10; o.torsoR = e * 0.38;
+      o.armFdx = e * 30; o.armFdy = -e * 10; o.armBdx = e * 24; o.armBdy = e * 4;
+      o.armF = -e * 0.8; o.armB = -e * 0.6; o.clothR = -e * 0.5; o.clothDX = -e * 8; break;
+    case "crouchPlant": /* crouch down, both hands plant the thing */
+      o.sy = 1 - e * 0.30; o.sx = 1 + e * 0.16; o.rot = e * 0.12;
+      o.torsoR = e * 0.42; o.headY = e * 6;
+      o.armFdx = e * 20; o.armFdy = e * 24; o.armBdx = e * 14; o.armBdy = e * 22;
+      o.legLift = e * 0.3; o.knee = 1.0; break;
+    case "archKick": /* torso arches back, leg arcs high */
+      o.rot = -e * 0.16; o.sy = 1 + e * 0.08; o.torsoR = -e * 0.3;
+      o.headR = -e * 0.14; o.armFdx = -e * 10; o.armBdx = -e * 18;
+      o.armFdy = -e * 12; o.legLift = e * 1.7; o.knee = 0.18; break;
+    case "roar": /* chest out, arms back, head up, shaking */
+      o.sx = 1 + e * 0.12; o.sy = 1 + e * 0.12; o.rot = Math.sin(pp * 46) * e * 0.02;
+      o.armFdx = -e * 14; o.armBdx = -e * 18; o.armFdy = e * 10; o.armBdy = e * 10;
+      o.headR = -e * 0.2; o.headY = -e * 3; o.torsoR = -e * 0.18;
+      o.legLift = e * 0.85; o.knee = 0.9; break;
+    case "laserStill": /* frozen, head forward, tiny tremble */
+      o.rot = e * 0.05 + Math.sin(pp * 60) * e * 0.008;
+      o.headX = e * 8; o.headY = e * 1; o.torsoR = e * 0.14;
+      o.armFdx = e * 6; o.armBdx = -e * 8; break;
+    case "upperTwist": /* spiral uppercut: half-spin into a tall stretch */
+      o.sx = Math.max(0.2, 1 - 0.8 * Math.sin(e * Math.PI));
+      o.sy = 1 + e * 0.15 - w * 0.10; o.rot = -e * 0.10;
+      o.armFdx = e * 14; o.armFdy = -e * 32; o.armF = -e * 1.6;
+      o.torsoR = -e * 0.2; o.headY = -e * 4; o.legLift = e * 0.65; o.knee = 0.8;
+      o.clothR = -e * 0.6; break;
+    case "shadowDash": /* long low dash with heavy smear */
+      o.sx = 1 + e * 0.34; o.sy = 1 - e * 0.18; o.rot = e * 0.20; o.x = e * 18;
+      o.smear = 1; o.armFdx = e * 28; o.armBdx = -e * 18;
+      o.torsoR = e * 0.32; o.clothR = -e * 0.7; o.clothDX = -e * 12;
+      o.legLift = e * 0.8; o.knee = 0.3; break;
+  }
+  return o;
+}
+/* Signature hit FX: one pattern per move, in the move's own color.
+   Visual only — particles/debris/rings never feed the sim. */
+function spawnSigFx(att, mv, x, y, big) {
+  if (!mv.sig || netSilent) return;
+  var c = mv.sig.c, dir = att.facing, n = big ? 16 : 9, i, a;
+  switch (mv.sig.fx) {
+    case "fan": /* wide fan of streaks toward the rival */
+      for (i = 0; i < n; i++) { a = -0.9 + (i / Math.max(1, n - 1)) * 1.8;
+        particles.push({ x: x, y: y, vx: dir * Math.cos(a) * 4.6, vy: Math.sin(a) * 4.6 + 1.2,
+          life: 0.42, maxLife: 0.42, color: i % 3 ? c : "#ffffff", size: 3.6, grav: 2, bounce: false, streak: true }); }
+      break;
+    case "rain": /* themed pieces rain down on the rival */
+      spawnDebris(x, y + 0.9, big ? 14 : 8, [c, "#ffffff", att.def.accent], 2.6);
+      for (i = 0; i < n; i++)
+        particles.push({ x: x + rand(-0.55, 0.55), y: y + rand(0.7, 1.5), vx: rand(-0.6, 0.6), vy: rand(-4.5, -2.5),
+          life: 0.5, maxLife: 0.5, color: i % 2 ? c : "#ffffff", size: 3.4, grav: 6, bounce: false, streak: true });
+      break;
+    case "ring":
+      rings.push({ x: x, y: y, r: 0.14, maxR: big ? 1.9 : 1.3, life: 0.36, maxLife: 0.36, color: c });
+      spawnParticles(x, y, c, n, 3.2, 1.8, 0.5, 3.4, 2);
+      break;
+    case "column": /* rising column under the launched rival */
+      for (i = 0; i < n + 4; i++)
+        particles.push({ x: x + rand(-0.4, 0.4), y: Math.max(0.15, y - rand(0, 0.9)), vx: rand(-0.5, 0.5), vy: rand(4.5, 8),
+          life: 0.45, maxLife: 0.45, color: i % 3 ? c : "#ffffff", size: 3.6, grav: -2, bounce: false, streak: true });
+      break;
+    case "streak": /* fast horizontal streaks */
+      for (i = 0; i < n; i++)
+        particles.push({ x: x - dir * rand(0, 0.5), y: y + rand(-0.35, 0.35), vx: dir * rand(5, 8.5), vy: rand(-0.7, 0.7),
+          life: 0.34, maxLife: 0.34, color: i % 3 ? c : "#ffffff", size: 3.4, grav: 0, bounce: false, streak: true });
+      break;
+    case "ground": /* ground wave rolling toward the rival */
+      spawnDust(x, 0.05, big ? 16 : 10, 3.2);
+      for (i = 0; i < n; i++)
+        particles.push({ x: x + dir * i * 0.16, y: 0.12 + (i % 3) * 0.1, vx: dir * rand(2.5, 4.5), vy: rand(0.8, 2.2),
+          life: 0.45, maxLife: 0.45, color: i % 2 ? c : "#ffffff", size: 3.6, grav: 7, bounce: true });
+      break;
+    case "debris":
+      spawnDebris(x, y, big ? 16 : 10, [c, "#ffffff", att.def.accent], big ? 4.6 : 3.4);
+      spawnDust(x, 0.05, 8, 2.6);
+      break;
+    case "splat": /* wet splat: slow heavy blobs */
+      for (i = 0; i < n + 4; i++)
+        particles.push({ x: x, y: y, vx: dir * rand(0.5, 4.2), vy: rand(0.5, 4.2),
+          life: rand(0.4, 0.7), maxLife: 0.7, color: i % 3 ? c : "#ffffff", size: rand(3.4, 5.6), grav: 11, bounce: true });
+      break;
+    case "crescent": /* crescent arc of sparkles */
+      for (i = 0; i < n + 3; i++) { a = -1.2 + (i / (n + 2)) * 2.4;
+        particles.push({ x: x + dir * Math.cos(a) * 0.55, y: y + Math.sin(a) * 0.55,
+          vx: dir * Math.cos(a) * 2.4, vy: Math.sin(a) * 2.4,
+          life: 0.5, maxLife: 0.5, color: i % 2 ? c : "#ffffff", size: 3.6, grav: 1, bounce: false }); }
+      break;
+    case "stamp": /* square stamp shockwave on the ground */
+      rings.push({ x: x, y: 0.35, r: 0.12, maxR: big ? 1.7 : 1.2, life: 0.34, maxLife: 0.34, color: c });
+      spawnDust(x, 0.05, big ? 18 : 12, 3.6);
+      spawnParticles(x, y, c, n, 3.6, 1.4, 0.45, 3.8, 8);
+      break;
+  }
+}
+
 /* ================= Throws: 2 per character, 10 unique animations =================
    Throw 1 = attack 1+3 together, throw 2 = attack 4+3 together (2+4 also
    accepted as a bonus for throw 2). Any joystick direction works. */
@@ -3423,6 +3722,13 @@ function getMove(f, moveId) {
   Object.keys(base).forEach(function (k) { m[k] = base[k]; });
   var ov = ch.moves[moveId];
   if (ov) Object.keys(ov).forEach(function (k) { m[k] = ov[k]; });
+  var sig = sigMoveOf(f.def, moveId); /* signature round: identity layer */
+  if (sig) {
+    ov = {}; var baseOv = ch.moves[moveId] || {};
+    Object.keys(baseOv).forEach(function (k) { ov[k] = baseOv[k]; });
+    Object.keys(sig).forEach(function (k) { ov[k] = sig[k]; m[k] = sig[k]; });
+    m.sig = sig;
+  }
   if (!ov || !ov.name) {
     /* a demoted move must not keep "launcher/extender/ender" in its name */
     if (m.role !== "launcher") m.name = m.name.replace(" משגר!", "").replace(" משגרת!", "");
@@ -3645,6 +3951,73 @@ var sfx = {
     tone(58, 0.55, "sine", 0.66, 26); noiseBurst(0.4, 0.4, 460);
     tone(190, 0.3, "sawtooth", 0.16, 52, 0.02);
     tone(980, 0.12, "square", 0.06, 420, 0.05);
+  },
+  /* signature move voice: fighter timbre x move contour.
+     phase "start" = swing sound, "hit" = contact accent layered on sfx.hit */
+  sigMove: function (id, contour, phase) {
+    var V = SIG_VOICE[id] || [660, "square", 2000, "bandpass"];
+    var f0 = V[0], wave = V[1], nf = V[2], nt = V[3];
+    var hit = phase === "hit";
+    var vol = hit ? 0.10 : 0.085;
+    switch (contour) {
+      case "rise":
+        tone(f0 * 0.6, 0.22, wave, vol, f0 * 1.9);
+        tone(f0 * 1.2, 0.18, "triangle", vol * 0.7, f0 * 2.6, 0.05);
+        noiseBurst(0.18, 0.07, nf, nt); break;
+      case "fall":
+        tone(f0 * 1.8, 0.26, wave, vol, f0 * 0.45);
+        noiseBurst(0.22, 0.09, nf * 0.7, nt); break;
+      case "stab":
+        tone(f0 * 2.2, 0.09, wave, vol, f0 * 1.1);
+        noiseBurst(0.08, 0.10, nf, "highpass"); break;
+      case "fan":
+        for (var fi = 0; fi < 4; fi++) tone(f0 * (1 + fi * 0.34), 0.10, wave, vol * 0.8, f0 * (1.3 + fi * 0.34), fi * 0.045);
+        noiseBurst(0.2, 0.08, nf, nt); break;
+      case "rain":
+        for (var ri = 0; ri < 5; ri++) tone(f0 * (2.4 - ri * 0.3), 0.07, wave, vol * 0.65, f0 * (1.8 - ri * 0.25), ri * 0.05);
+        noiseBurst(0.26, 0.07, nf, nt); break;
+      case "ring":
+        tone(f0, 0.3, wave, vol, f0 * 1.02);
+        tone(f0 * 1.5, 0.26, "sine", vol * 0.8, f0 * 1.52, 0.03);
+        tone(f0 * 2, 0.2, "sine", vol * 0.5, f0 * 2.04, 0.06); break;
+      case "boing":
+        tone(Math.max(70, f0 * 0.55), 0.28, "sine", vol * 1.7, f0 * 1.7);
+        tone(f0 * 1.7, 0.16, "triangle", vol, Math.max(80, f0 * 0.7), 0.13); break;
+      case "zap":
+        tone(f0 * 3.2, 0.14, "sawtooth", vol * 0.8, f0 * 0.8);
+        tone(f0 * 4.6, 0.08, "square", vol * 0.5, f0 * 1.4, 0.03);
+        noiseBurst(0.12, 0.11, 3400, "highpass"); break;
+      case "laser":
+        tone(1560, 0.2, "sawtooth", vol * 0.9, 420);
+        tone(2340, 0.14, "square", vol * 0.5, 700, 0.02); break;
+      case "thud":
+        tone(Math.max(48, f0 * 0.4), 0.3, "sine", vol * 2.6, 34);
+        noiseBurst(0.2, 0.13, Math.min(nf, 700)); break;
+      case "stamp":
+        tone(120, 0.16, "sine", vol * 2.2, 48);
+        tone(f0, 0.1, wave, vol, f0 * 0.7, 0.02);
+        noiseBurst(0.14, 0.12, 900); break;
+      case "sparkle":
+        for (var si = 0; si < 4; si++) tone(f0 * (1.6 + si * 0.45), 0.12, "sine", vol * 0.8, f0 * (2.1 + si * 0.45), si * 0.05);
+        noiseBurst(0.16, 0.05, nf, "highpass"); break;
+      case "swoop":
+        noiseBurst(0.24, 0.11, nf, "bandpass");
+        tone(f0 * 0.8, 0.2, wave, vol * 0.7, f0 * 1.7); break;
+      case "pop":
+        tone(f0 * 1.4, 0.08, "sine", vol * 1.4, f0 * 2.4);
+        tone(f0 * 2.1, 0.07, "triangle", vol, f0 * 1.2, 0.06); break;
+      case "roll":
+        for (var oi = 0; oi < 4; oi++) noiseBurst(0.07, 0.08, 500 + oi * 160, "bandpass");
+        tone(Math.max(60, f0 * 0.5), 0.24, "sine", vol * 1.4, Math.max(44, f0 * 0.32)); break;
+      case "scratch":
+        noiseBurst(0.16, 0.12, 3800, "highpass");
+        tone(f0 * 1.9, 0.12, "sawtooth", vol * 0.6, f0 * 0.9); break;
+      case "splat":
+        noiseBurst(0.18, 0.13, 640);
+        tone(Math.max(70, f0 * 0.6), 0.18, "sine", vol * 1.5, 52); break;
+      default:
+        noiseBurst(0.14, 0.08, nf, nt);
+    }
   }
 };
 /* Battle music: the player's own six tracks, transcoded to MP3 so every
@@ -7566,6 +7939,11 @@ function drawSpriteFighter(g, def, pose, f, opts) {
         sx *= 1 + ext * 0.13; sy *= 1 - ext * 0.03; rot += ext * 0.055;
       }
     }
+    if (mv.sig) { /* signature silhouette overrides the generic strike */
+      var sp0 = sigPose(mv, ext, clamp(f.stateT / mv.dur, 0, 1));
+      rot += sp0.rot; sx *= sp0.sx; sy *= sp0.sy; xOff += sp0.x;
+      smear = Math.max(smear, sp0.smear);
+    }
   }
 
   if (def.id === "benadam") {
@@ -7882,6 +8260,18 @@ function drawSpriteFighter(g, def, pose, f, opts) {
       P.armFdx -= ext * 4; P.fistDY -= ext * 4;
       P.clothR += ext * 0.30; P.clothDX -= ext * 5;
       expr = ext > 0.35 ? "shout" : "angry"; lookX = 1;
+    }
+    if (mv.sig) { /* signature limbs: distinct arm/leg/head/cloth shape */
+      var sp = sigPose(mv, ext, pp2);
+      P.armFdx += sp.armFdx; P.armFdy += sp.armFdy;
+      P.armBdx += sp.armBdx; P.armBdy += sp.armBdy;
+      P.armF += sp.armF; P.armB += sp.armB;
+      P.armFsx *= sp.armFsx; P.fistScale *= sp.fist;
+      P.torsoR += sp.torsoR; P.headR += sp.headR;
+      P.headX += sp.headX; P.headY += sp.headY;
+      P.clothR += sp.clothR; P.clothDX += sp.clothDX;
+      if (sp.legLift != null && ext > 0)
+        setLegs(-0.30 * ext, 0.42 * ext, sp.legLift, sp.knee + (1 - ext) * 0.9);
     }
     if (mv.kind === "ult" || f.moveId === "ult") { expr = "shout"; P.headSX = 1.06; }
   }
@@ -9841,7 +10231,14 @@ function startAttack(f, moveId) {
   if (isLocalFighter(f)) notePlayerInput(moveId === "smash" ? "d" : relDirOf(f), btnLabelOf(moveId),
     mv.name + (moveId !== "smash" && ROLE_LABELS[mv.role] && (mv.role === "launcher" || mv.role === "extender" || mv.role === "ender" || mv.role === "antiair")
       ? " · " + ROLE_LABELS[mv.role] : ""));
-  sfx.whoosh(mv.dmg >= 13 || mv.kind === "launcher" || mv.kind === "extender" || mv.kind === "smash", mv.limb);
+  if (mv.sig) {
+    sfx.sigMove(f.def.id, mv.sig.s, "start");
+    spawnSigFx(f, mv, f.x + f.facing * 0.85, f.y + 1.25, false);
+    if (mv.kind === "launcher" || mv.kind === "extender" || mv.kind === "ender")
+      rings.push({ x: f.x + f.facing * 0.7, y: f.y + 1.1, r: 0.12, maxR: 1.15, life: 0.3, maxLife: 0.3, color: mv.sig.c });
+  } else {
+    sfx.whoosh(mv.dmg >= 13 || mv.kind === "launcher" || mv.kind === "extender" || mv.kind === "smash", mv.limb);
+  }
   if (f.def.id === "zay" && (mv.anim === "cardThrow" || mv.anim === "cardFan"))
     spawnCardBurst(f.x + f.facing * 0.7, f.y + 1.25, mv.anim === "cardFan" ? 8 : 4);
   if (f.def.id === "sailor" && (mv.anim === "moonCast" || mv.anim === "moonFan" || mv.anim === "moonKick")) {
@@ -10824,6 +11221,10 @@ function resolveHit(att, moveId, opts) {
 
   var heavy = mv.dmg >= 13 || mv.kind === "ender" || mv.kind === "launcher" || isSmash;
   sfx.hit(heavy, 1 + att.comboHits * 0.045);
+  if (mv.sig) {
+    sfx.sigMove(att.def.id, mv.sig.s, "hit");
+    spawnSigFx(att, mv, hitX, hitYPos, heavy);
+  }
   spawnSparks(hitX, hitYPos, att.def.accent, heavy);
   spawnContact(hitX, hitYPos, false, heavy, att.def.accent);
   spawnParticles(hitX, hitYPos, "#ffffff", heavy ? 14 : 8, heavy ? 5 : 3.4, 1.6, 0.45, 3.4, 12);
@@ -14749,11 +15150,30 @@ function drawAttackClarityOne(f) {
     ctx.beginPath(); ctx.arc(sx, sy, (20 + aq * 22) * sc, 0, Math.PI * 2); ctx.stroke();
     /* swing arc through the strike direction */
     var sang = Math.atan2(-dv[1], dv[0] * f.facing);
-    ctx.strokeStyle = col; ctx.lineWidth = 5 * sc;
+    ctx.strokeStyle = mv.sig ? mv.sig.c : col; ctx.lineWidth = (mv.sig ? 7 : 5) * sc;
     ctx.beginPath();
     ctx.arc(w2sx(f.x), w2sy(f.y + 1.0), (52 + reach * 16) * sc,
       sang - 0.85 + aq * 0.5, sang + 0.25 + aq * 0.5, f.facing < 0);
     ctx.stroke();
+    if (mv.sig) { /* signature glyph: fan spokes / column ticks / crescent */
+      ctx.strokeStyle = mv.sig.c; ctx.lineWidth = 3.4 * sc;
+      var gi, ga;
+      if (mv.sig.fx === "fan" || mv.sig.fx === "crescent") {
+        for (gi = 0; gi < 5; gi++) { ga = sang - 0.8 + gi * 0.4;
+          ctx.beginPath();
+          ctx.moveTo(sx + Math.cos(ga) * 16 * sc, sy + Math.sin(ga) * 16 * sc);
+          ctx.lineTo(sx + Math.cos(ga) * (34 + aq * 14) * sc, sy + Math.sin(ga) * (34 + aq * 14) * sc);
+          ctx.stroke(); }
+      } else if (mv.sig.fx === "column" || mv.sig.fx === "rain") {
+        for (gi = 0; gi < 3; gi++) {
+          ctx.beginPath();
+          ctx.moveTo(sx + (gi - 1) * 15 * sc, sy + (mv.sig.fx === "rain" ? -38 : 30) * sc);
+          ctx.lineTo(sx + (gi - 1) * 15 * sc, sy + (mv.sig.fx === "rain" ? -12 - aq * 16 : 6 - aq * 22) * sc);
+          ctx.stroke(); }
+      } else if (mv.sig.fx === "ring" || mv.sig.fx === "stamp") {
+        ctx.beginPath(); ctx.arc(sx, sy, (30 + aq * 26) * sc, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
   } else {
     /* recovery: punish-window arc under the feet; gray whiff trail if
        the swing never connected */
@@ -16920,6 +17340,7 @@ function buildMatrixFor(idx) {
       var cls = mv.role === "launcher" ? "role-launcher" : mv.role === "extender" ? "role-extender"
         : mv.role === "ender" ? "role-ender" : mv.height === "low" ? "role-low" : "";
       var tag = ROLE_LABELS[mv.role] ? '<br><small class="role-tag">' + ROLE_LABELS[mv.role] + "</small>" : "";
+      if (mv.sig) tag += '<br><small class="role-tag" style="color:' + mv.sig.c + '">★ מכת חתימה</small>';
       return '<td class="' + cls + '">' + mv.name + tag + "</td>";
     }).join("") + "</tr>";
   });
@@ -17530,7 +17951,7 @@ function netRelayPacket(pkt, fromSlot) {
 /* Online protocol version: bumped when the wire format changes, so a
    phone still on an old cached copy gets a clear message instead of a
    silent hang/desync. */
-var NET_VERSION = 2;
+var NET_VERSION = 3; /* signature round: move timings changed */
 /* ICE servers for phone-to-phone rooms. PeerJS defaults offer TURN only
    over UDP:3478, which many mobile carriers/CGNATs block or mangle, so
    the data channel never opens even though signaling works. Add extra
