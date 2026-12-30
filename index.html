@@ -8406,6 +8406,10 @@ function drawFace(g, def, W, H, ax, headP, expr, ph, lookX, lookY, blinkAmt) {
   }
   g.restore();
 }
+var POSE_SPRING_FIELDS = ["torsoR","torsoX","torsoY","headR","headX","headY","clothR","clothDX","clothDY"];
+var POSE_LERP_FIELDS = ["thighL","shinL","thighR","shinR","footL","footR","armF","armB",
+  "armFdx","armFdy","armBdx","armBdy","fistDX","fistDY","sxMul","syMul",
+  "rotAdd","lift","headSX","headSY","armFsx","fistScale","arm"];
 function drawSpriteFighter(g, def, pose, f, opts) {
   opts = opts || {};
   var rec = ensureSpriteParts(def);
@@ -8478,13 +8482,14 @@ function drawSpriteFighter(g, def, pose, f, opts) {
   if (mv) {
     var A = mv.anim || "";
     var wgtS = moveWeight(mv, f.moveId);
-    if (ext < 0) {                                       /* wind-up coil, deeper for heavy moves */
-      rot += ext * (0.16 + 0.10 * wgtS);
-      sy *= 1 + ext * (0.13 + 0.17 * wgtS);
-      sx *= 1 - ext * (0.07 + 0.08 * wgtS);
-      xOff += ext * (6 + 5 * wgtS); yOff -= ext * 3;
-    } else {                                             /* strike */
-      xOff += ext * (7 + 3 * wgtS);
+    if (ext < 0) {                                       /* wind-up coil: the WHOLE body winds back */
+      rot += ext * (0.34 + 0.16 * wgtS);
+      sy *= 1 + ext * (0.20 + 0.22 * wgtS);
+      sx *= 1 - ext * (0.12 + 0.10 * wgtS);
+      xOff += ext * (13 + 8 * wgtS); yOff -= ext * 4;
+    } else {                                             /* strike: hips drive through the hit */
+      xOff += ext * (12 + 6 * wgtS);
+      rot += ext * (0.05 + 0.05 * wgtS);
       smear = Math.max(smear, ext * (0.8 + 0.45 * wgtS));
       if (A === "upper" || A === "dragon" || A === "risingJab" || A === "crouchUpper") { smearDX = -3; smearDY = 8; }
       else if (A === "hammer" || A === "axeKick" || A === "floorSmash") { smearDX = -4; smearDY = -8; }
@@ -8505,7 +8510,7 @@ function drawSpriteFighter(g, def, pose, f, opts) {
       } else if (A === "lowJab" || A === "kickLow" || A === "checkKick") {
         sy *= 1 - ext * 0.14; sx *= 1 + ext * 0.11; rot += ext * 0.04;
       } else {                                           /* jabs, crosses, palms, mid kicks */
-        sx *= 1 + ext * 0.07; sy *= 1 - ext * 0.02; rot += ext * 0.045;
+        sx *= 1 + ext * 0.13; sy *= 1 - ext * 0.05; rot += ext * 0.10;
       }
     }
     if (mv.sig) { /* signature silhouette overrides the generic strike */
@@ -8541,9 +8546,10 @@ function drawSpriteFighter(g, def, pose, f, opts) {
       rot += Math.sin(ph * 6.2) * 0.10;
     }
     if (mv && ext > 0) {
-      sx *= 1 + ext * 0.16; sy *= 1 - ext * 0.05; rot += ext * 0.09;
-      xOff += ext * 6;
+      sx *= 1 + ext * 0.24; sy *= 1 - ext * 0.08; rot += ext * 0.17;
+      xOff += ext * 11;
     }
+    if (mv && ext < 0) { rot += ext * 0.30; sx *= 1 - ext * 0.14; sy *= 1 + ext * 0.18; xOff += ext * 12; }
     if (st === "hurt" || st === "launched") { rot += Math.sin(ph * 26) * 0.06; }
   }
   /* GROUNDING: in every grounded state the feet stay on the floor line.
@@ -8554,6 +8560,18 @@ function drawSpriteFighter(g, def, pose, f, opts) {
     st === "intro" || st === "win" || st === "getup" || st === "down" ||
     (st === "attack" && f.y <= 0.02));
   if (groundedState) yOff = 0;
+  /* TRANSITION SMOOTHING (whole-sprite): lean/shift/squash ease between
+     states instead of snapping — idle->walk->coil->strike->recover->
+     hurt->block all flow, with a spring overshoot on the lean. */
+  if (!opts.silhouette) {
+    var cs = f._cs;
+    if (!cs || cs.def !== def.id) { cs = f._cs = { def: def.id, rot: rot, x: xOff, y: yOff, sx: sx, sy: sy, vr: 0 }; }
+    var cAlpha = mv ? (ext > 0 ? 0.62 : 0.5) : (st === "hurt" || st === "blockstun" ? 0.6 : 0.42);
+    cs.vr += (rot - cs.rot) * (mv ? 0.5 : 0.2); cs.vr *= mv ? 0.52 : 0.72; cs.rot += cs.vr;
+    cs.x += (xOff - cs.x) * cAlpha; cs.y += (yOff - cs.y) * cAlpha;
+    cs.sx += (sx - cs.sx) * cAlpha; cs.sy += (sy - cs.sy) * cAlpha;
+    rot = cs.rot; xOff = cs.x; yOff = cs.y; sx = cs.sx; sy = cs.sy;
+  }
   var tint = opts.silhouette || null;
   var img = tint ? tintSprite(rec.full, tint) : rec.full;
 
@@ -8600,20 +8618,39 @@ function drawSpriteFighter(g, def, pose, f, opts) {
   /* cloth lag base: trails opposite travel, waves with its own delay */
   var clothWave = Math.sin(ph * tempo2 - 1.15);
   if (st === "idle" || st === "crouch" || st === "block" || st === "intro" || st === "win") {
-    var br = Math.sin(ph * tempo2);
-    P.headY = br * 1.5; P.headR = Math.sin(ph * tempo2 - 0.7) * 0.05;
-    P.headSX = 1 + Math.sin(ph * tempo2 - 0.4) * 0.012;
-    P.torsoY = br * 0.8; P.torsoR = Math.sin(ph * tempo2 - 0.3) * 0.028;
-    /* weight shift: one knee softens, the other straightens, toe tap */
-    var shift = Math.sin(ph * tempo2 * 0.5);
-    /* both feet flat on the floor; weight shift only softens one knee */
-    setLegs(0.05 + shift * 0.02, 0.10 + Math.max(0, shift) * 0.05,
-            -0.05 - shift * 0.02, 0.02 + Math.max(0, -shift) * 0.05); /* both soles flat */
-    P.armF = -0.10 + Math.sin(ph * tempo2 - 0.5) * 0.09;   /* guard bounce */
-    P.armB = 0.12 - Math.sin(ph * tempo2 - 0.5) * 0.09;
-    P.fistDY = Math.sin(ph * tempo2 - 0.5) * 1.8;
-    P.fistDX = Math.cos(ph * tempo2) * 1.0;
-    P.clothR = clothWave * 0.07; P.clothDY = Math.sin(ph * tempo2 - 1.6) * 1.4;
+    /* ALIVE idle: asymmetric breathing (slow inhale, quicker settle),
+       fighting bounce on the balls of the feet, hips swaying weight
+       leg-to-leg, head lagging the torso, cloth/hair trailing a beat
+       behind with its own overshoot — nobody stands like a statue. */
+    var SG2 = sigOf(def);
+    var brPh = ph * tempo2;
+    var br = (Math.sin(brPh) + 0.32 * Math.sin(brPh * 2 + 0.6)) * (REDUCED ? 0.4 : 1); /* organic, not a metronome */
+    var bounce = Math.abs(Math.sin(brPh * 0.5 + 0.4)) * (REDUCED ? 0.4 : 1);
+    var bounceQ = bounce * bounce * (3 - 2 * bounce);
+    P.headY = br * (1.6 + SG2.bobAmp * 0.55) - bounceQ * 2.2;
+    P.headR = Math.sin(brPh - 0.85) * (0.055 + SG2.headAmp * 0.022);
+    P.headX = Math.sin(brPh * 0.5 - 0.5) * SG2.hipAmp * 0.9;
+    P.headSX = 1 + Math.sin(brPh - 0.4) * 0.016;
+    P.headSY = 1 - Math.sin(brPh - 0.4) * 0.010;
+    P.torsoY = br * (0.9 + SG2.bobAmp * 0.35) - bounceQ * 1.6;
+    P.torsoR = Math.sin(brPh - 0.35) * (0.035 + SG2.twistAmp * 0.055) + Math.sin(brPh * 0.5) * 0.03;
+    P.torsoX = Math.sin(brPh * 0.5 - 0.25) * (1.4 + SG2.hipAmp * 0.8);  /* hip sway */
+    P.syMul = 1 + br * 0.012 + bounceQ * 0.018;                            /* breath + bounce stretch */
+    P.sxMul = 1 - br * 0.008 - bounceQ * 0.010;
+    /* weight shift: one knee softens deep, the other straightens, heel lifts */
+    var shift = Math.sin(brPh * 0.5);
+    setLegs(0.05 + shift * 0.055, 0.12 + Math.max(0, shift) * 0.16 + bounceQ * 0.07,
+            -0.05 - shift * 0.055, 0.04 + Math.max(0, -shift) * 0.16 + (1 - bounceQ) * 0.07);
+    P.footL = Math.max(0, -shift) * 0.16; P.footR = Math.max(0, shift) * 0.16; /* heel raise on light leg */
+    P.armF = -0.10 + Math.sin(brPh - 0.55) * (0.13 + SG2.armSwing * 0.05);   /* guard bounce */
+    P.armB = 0.12 - Math.sin(brPh - 0.55) * (0.13 + SG2.armSwing * 0.05);
+    P.armFdy = Math.sin(brPh - 0.55) * 2.6; P.armBdy = -Math.sin(brPh - 0.55) * 2.6;
+    P.fistDY = Math.sin(brPh - 0.55) * 3.0;
+    P.fistDX = Math.cos(brPh) * 1.8;
+    /* secondary: cloth/hair/accessory lag + overshoot past the body */
+    P.clothR = clothWave * 0.13 + Math.sin(brPh * 0.5 - 1.5) * 0.09;
+    P.clothDY = Math.sin(brPh - 1.7) * 2.4 - bounceQ * 1.8;
+    P.clothDX = Math.sin(brPh * 0.5 - 1.3) * 2.6;
     lookX = 0.55 + Math.sin(ph * 0.37) * 0.35;             /* glances around, back to rival */
     if (st === "block") {
       expr = "block";
@@ -8672,21 +8709,23 @@ function drawSpriteFighter(g, def, pose, f, opts) {
     /* no flight lift: the planted foot stays on the floor line through the
        whole gait; only the swing foot leaves it */
     /* arms counter-swing against the same-side leg, elbows pumping */
-    P.armF = gR.thigh * 0.78; P.armB = gL.thigh * 0.78;
-    P.armFdy = -Math.max(0, -gR.thigh) * 5 - runAmt * 2;
-    P.armBdy = -Math.max(0, -gL.thigh) * 5 - runAmt * 2;
-    P.armFdx = gR.thigh * 4; P.armBdx = gL.thigh * 4;
-    /* hip sway toward the stance leg, torso counter-rotates, head stays level */
-    P.torsoX = Math.sin(gp) * 2.2 * sr2;
-    P.torsoR = Math.sin(gp) * 0.075 * sr2 + dirRel2 * lerp(0.035, 0.13, runAmt) * sr2;
-    P.torsoY = Math.sin(gp * 2 - 0.6) * 0.9 * sr2;
-    P.headR = -Math.sin(gp - 0.55) * 0.055 * sr2 - dirRel2 * lerp(0.02, 0.07, runAmt) * sr2;
-    P.headX = -Math.sin(gp) * 1.4 * sr2;
-    P.headY = Math.sin(gp * 2 - 1.1) * 1.1 * sr2;
-    P.fistDX = -gR.thigh * 7; P.fistDY = Math.abs(Math.cos(gp)) * 2.2 * sr2;
-    P.clothR = Math.sin(gp - 1.25) * lerp(0.14, 0.32, runAmt) - dirRel2 * sr2 * 0.24;
-    P.clothDX = -dirRel2 * sr2 * lerp(3, 8, runAmt);
-    P.clothDY = Math.sin(gp * 2 - 1.4) * 2.2 * sr2;
+    P.armF = gR.thigh * 1.02; P.armB = gL.thigh * 1.02;
+    P.armFdy = -Math.max(0, -gR.thigh) * 7 - runAmt * 3;
+    P.armBdy = -Math.max(0, -gL.thigh) * 7 - runAmt * 3;
+    P.armFdx = gR.thigh * 6; P.armBdx = gL.thigh * 6;
+    /* hip sway toward the stance leg, torso counter-rotates, head lags level */
+    P.torsoX = Math.sin(gp) * 3.4 * sr2;
+    P.torsoR = Math.sin(gp) * 0.115 * sr2 + dirRel2 * lerp(0.05, 0.17, runAmt) * sr2;
+    P.torsoY = Math.sin(gp * 2 - 0.6) * 1.5 * sr2;
+    P.headR = -Math.sin(gp - 0.6) * 0.085 * sr2 - dirRel2 * lerp(0.03, 0.09, runAmt) * sr2;
+    P.headX = -Math.sin(gp - 0.4) * 2.2 * sr2;
+    P.headY = Math.sin(gp * 2 - 1.15) * 1.8 * sr2;
+    P.syMul = 1 + Math.sin(gp * 2 - 0.9) * 0.022 * sr2;
+    P.sxMul = 1 - Math.sin(gp * 2 - 0.9) * 0.014 * sr2;
+    P.fistDX = -gR.thigh * 10; P.fistDY = Math.abs(Math.cos(gp)) * 3.4 * sr2;
+    P.clothR = Math.sin(gp - 1.35) * lerp(0.22, 0.46, runAmt) - dirRel2 * sr2 * 0.34;
+    P.clothDX = -dirRel2 * sr2 * lerp(4, 11, runAmt);
+    P.clothDY = Math.sin(gp * 2 - 1.5) * 3.4 * sr2;
     expr = runAmt > 0.45 ? "effort" : "focus";
     lookX = 0.85; lookY = runAmt > 0.45 ? 0.12 : 0;
   }
@@ -8862,6 +8901,84 @@ function drawSpriteFighter(g, def, pose, f, opts) {
       if (sp.legLift != null && ext > 0)
         setLegs(-0.30 * ext, 0.42 * ext, sp.legLift, sp.knee + (1 - ext) * 0.9);
     }
+    /* ===== WHOLE-BODY KINETICS: an attack is thrown by the entire
+       fighter, not by one arm. Signed ext drives everything: the coil
+       (ext<0) winds hips/torso/head/legs BACK and sinks the weight,
+       the strike (ext>0, overshoot included) drives hips through,
+       twists/folds/arches the torso, snaps the head with it, steps or
+       braces the legs, rips the free arm back as counterweight and
+       whips cloth/hair behind; recovery recoils past guard and the
+       pose spring (below) settles it. Every move, every fighter. */
+    (function () {
+      var wgt = moveWeight(mv, f.moveId);
+      var amp = (0.88 + 0.42 * wgt) * ((mv.kind === "ult" || f.moveId === "ult") ? 1.3 : 1) * (REDUCED ? 0.45 : 1);
+      var e = clamp(ext, -0.6, 1.15);
+      var coil = clamp(-e / 0.42, 0, 1), hit = Math.max(0, e);
+      var legAmp = f.y > 0.02 ? 0.55 : 1;      /* air attacks: legs trail/brace less */
+      var upper = A2 === "upper" || A2 === "dragon" || A2 === "risingJab" || A2 === "crouchUpper" || A2 === "upperStretch";
+      var chop = A2 === "hammer" || A2 === "floorSmash" || A2 === "hammerFist" || A2 === "stamp" || A2 === "axeKick";
+      var low = A2 === "sweep" || A2 === "slideKick" || A2 === "slidePalm" || A2 === "lowJab" || A2 === "kickLow" || A2 === "checkKick";
+      if (kick && !chop && !low) {
+        /* kick: support leg braces and pivots on the ball, hips roll
+           over, torso + head counter-lean away from the leg, both arms
+           windmill for balance, cloth whips behind */
+        P.torsoR -= e * 0.36 * amp; P.torsoX -= e * 7 * amp; P.torsoY += coil * 3.5 - hit * 2;
+        P.headR -= e * 0.17 * amp; P.headX -= e * 5 * amp; P.headY += coil * 2.5 - hit * 2;
+        P.thighL += e * 0.28 * legAmp; P.shinL += e * 0.22 * legAmp; P.footL += e * 0.34;
+        P.armF -= e * 0.55 * amp; P.armB += e * 0.55 * amp;
+        P.armBdx -= e * 8; P.armBdy += e * 5; P.armFdy -= e * 6;
+        P.clothR += e * 0.38; P.clothDX -= e * 9; P.clothDY -= coil * 3;
+      } else if (upper) {
+        /* launcher: coil folds the whole body into a crouch, strike
+           explodes tall — back arched, chin up, front knee drives,
+           back leg straightens into toe-off, free arm rips down */
+        P.torsoR -= e * 0.36 * amp; P.torsoX += e * 4; P.torsoY += coil * 6.5 - hit * 6.5 * amp;
+        P.headR -= e * 0.21 * amp; P.headX += e * 5; P.headY += coil * 4.5 - hit * 4.5;
+        P.thighR -= e * 0.38 * legAmp; P.shinR += e * 0.34 * legAmp;
+        P.thighL += e * 0.26 * legAmp; P.shinL -= e * 0.18 * legAmp; P.footL += e * 0.44;
+        P.armB += e * 0.75 * amp; P.armBdx -= e * 8; P.armBdy += e * 9;
+        P.clothR -= e * 0.4; P.clothDX -= e * 8; P.clothDY += coil * 3 - hit * 4;
+      } else if (chop) {
+        /* overhead chop: rise and arch on the raise, then fold double
+           over a wide braced stance, head buried with the blow */
+        P.torsoR += e * 0.44 * amp; P.torsoX += e * 7 * amp; P.torsoY += hit * 6.5 - coil * 5.5;
+        P.headR += e * 0.23 * amp; P.headX += e * 8; P.headY += hit * 6 - coil * 4.5;
+        P.thighL += e * 0.36 * legAmp; P.shinL += e * 0.2 * legAmp;
+        P.thighR -= e * 0.36 * legAmp; P.shinR += e * 0.38 * legAmp;
+        P.footL += e * 0.3; P.footR -= e * 0.1;
+        P.armB += e * 0.65 * amp; P.armBdx -= e * 7; P.armBdy += e * 8;
+        P.clothR -= e * 0.45; P.clothDX -= e * 9; P.clothDY -= coil * 4;
+      } else if (low) {
+        /* low/sweep: whole body sinks and stretches along the floor,
+           support leg folds deep, free arm thrown back for balance */
+        P.torsoR += e * 0.42 * amp; P.torsoX += e * 8 * amp; P.torsoY += hit * 7.5 + coil * 3;
+        P.headR += e * 0.2 * amp; P.headX += e * 8; P.headY += hit * 6 + coil * 2;
+        P.thighL += e * 0.34 * legAmp; P.shinL += e * 0.3 * legAmp;
+        if (!kick) { P.thighR -= e * 0.4 * legAmp; P.shinR += e * 0.3 * legAmp; }
+        P.footL += e * 0.36;
+        P.armB += e * 0.85 * amp; P.armBdx -= e * 11; P.armBdy += e * 6;
+        P.clothR -= e * 0.4; P.clothDX -= e * 10;
+      } else {
+        /* straight punch / hook / cross / palm / cast / point / elbow:
+           hips rotate through, torso twists behind the fist, head
+           snaps with the shoulder, front leg steps in and bends,
+           back leg drives straight with the heel up, free arm rips
+           back to the hip — the punch starts in the feet */
+        var twisty = (A2 === "hook" || A2 === "cross" || A2 === "elbow" || A2 === "spinKick" || A2 === "backKick") ? 1.4 : 1;
+        P.torsoR += e * 0.42 * amp * twisty; P.torsoX += e * 10 * amp;
+        P.torsoY += coil * 3.5 - hit * 1.5;
+        P.headR += e * 0.20 * amp * twisty; P.headX += e * 11 * amp;
+        P.headY += coil * 2.5 + hit * 1.5;
+        P.thighR -= e * 0.48 * legAmp; P.shinR += e * 0.44 * legAmp;
+        P.thighL += e * 0.46 * legAmp; P.shinL -= e * 0.22 * legAmp;
+        P.footL += e * 0.44; P.footR -= e * 0.08;
+        P.armB += e * 0.8 * amp; P.armBdx -= e * 12 * amp; P.armBdy += e * 7;
+        P.clothR -= e * 0.44; P.clothDX -= e * 11; P.clothDY += coil * 2 - hit * 2.5;
+      }
+      /* effort squash through the whole silhouette */
+      P.syMul *= 1 - coil * 0.07 + hit * 0.02;
+      P.sxMul *= 1 + coil * 0.06;
+    })();
     if (mv.kind === "ult" || f.moveId === "ult") { expr = "shout"; P.headSX = 1.06; }
   }
   if (st === "throw") {
@@ -9123,6 +9240,38 @@ function drawSpriteFighter(g, def, pose, f, opts) {
     P.sxMul *= 1 - Math.abs(Math.sin(ph * 6.2)) * 0.07;
   }
   var parts = rec.parts;
+  /* TRANSITION SMOOTHING (body parts): torso/head/cloth ride springs
+     (lag, overshoot, settle — secondary motion), limbs lerp fast.
+     The striking limb stays near-instant so hits still read on time;
+     everything else flows idle<->walk<->attack<->recover<->hit<->
+     block<->jump<->land with no snapped poses or static gaps. */
+  if (parts && !opts.silhouette) {
+    var ps = f._ps;
+    var SPRF = POSE_SPRING_FIELDS, LERPF = POSE_LERP_FIELDS;
+    if (!ps || ps.def !== def.id) {
+      ps = f._ps = { def: def.id, cur: {}, vel: {} };
+      SPRF.concat(LERPF).forEach(function (k) { ps.cur[k] = P[k]; ps.vel[k] = 0; });
+    }
+    var inAtk = !!mv, striking = inAtk && ext > 0;
+    var sK = inAtk ? 0.52 : (st === "hurt" || st === "blockstun" || st === "launched") ? 0.46 : 0.17;
+    var sD = inAtk ? 0.50 : 0.73;
+    SPRF.forEach(function (k) {
+      ps.vel[k] += (P[k] - ps.cur[k]) * sK;
+      ps.vel[k] *= sD;
+      ps.cur[k] += ps.vel[k];
+      P[k] = ps.cur[k];
+    });
+    var lA = striking ? 0.62 : inAtk ? 0.52 :
+             (st === "hurt" || st === "blockstun" || st === "launched" || st === "air" || st === "throw" || st === "thrown" || st === "win" || st === "intro") ? 0.58 :
+             (st === "down" || st === "getup") ? 0.52 : 0.44;
+    LERPF.forEach(function (k) {
+      var a = lA;
+      if (striking && (k === "armFdx" || k === "armFdy" || k === "thighR" || k === "shinR")) a = 0.92;
+      ps.cur[k] += (P[k] - ps.cur[k]) * a;
+      P[k] = ps.cur[k];
+    });
+    if (P.ground !== undefined && st === "down") { /* sprawl stays grounded */ }
+  }
   function drawBody(tintColor) {
     var src = function (c) { return tintColor ? tintSprite(c, tintColor) : c; };
     var waist = spr.waist || 0.72, kneeY = A.knee;
