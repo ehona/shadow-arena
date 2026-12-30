@@ -1689,7 +1689,7 @@
             <span class="mode-go">בחרו דמות ←</span>
           </button>
         </nav>
-        <div class="menu-note"><b>חדש — סבב מכות חתימה!</b> כל דמות מזי והלאה (17 דמויות) קיבלה 4 מכות חתימה משלה: צללית ותנוחה ייחודיות, תזמון משלה, צליל בקול הדמות ואפקט פגיעה נושאי — קלפי טאקי לזי, חותמת רשמית לביבי, סהרוני ירח ל־Sailor Moon, קפיצת בטן למנכ״ל בלובר, דקירת אף זהב לניגי, לייזר מצח ל־Kazuya, דריכת עקב לסטיבי, מתיחת גומי לחגורה האלסטית והטחת סאנדיי לפטריק. בטבלת המהלכים הן מסומנות ב־★.<br><b>מלך הזירה 4–6 גם מקומי!</b> ב־<b class="ltr">VS ← מלך הזירה ← מקומי</b>: לכל מתמודד שלט משלו, מגע או מחשב, המנצח נשאר עם החיים שנשארו לו. וגם: <b>רנדום דמות ורנדום זירה</b> בבחירת הדמויות, <b>6 שירי קרב</b> ברוטציה ובבורר למטה, ו־<b>2v2 אונליין = 4 מכשירים נפרדים</b> עם קוד חדר.<br><b>אולטימייט!</b> ב־<b>30% חיים</b> הכפתור נדלק בזהב: פעם אחת לסיבוב, לכל אחת מ־22 הדמויות קאט־סין משלה אם פוגעים — וויף או חסימה משאירים אתכם חשופים. וגם שבירת רצפה וקיר, אונליין 1v1 בחדר פרטי, ותמיכת שלט מלאה (PlayStation/Xbox).</div>
+        <div class="menu-note"><b>חדש — אנימציות קרב קולנועיות!</b> לפי סרטון הקומבו של אהונה: כל מכה קיבלה משקל — הכנה עמוקה לפני משגר, מתיחה בקשת השיגור, עצירת־פגיעה לפי עוצמה, מצלמה שמתקרבת במכות כבדות, ושבירת רצפה עם מעיכה, נפילה מתוחה וענן אבק בנחיתה. כל 22 הדמויות.<br><b>סבב מכות חתימה!</b> כל דמות מזי והלאה (17 דמויות) קיבלה 4 מכות חתימה משלה: צללית ותנוחה ייחודיות, תזמון משלה, צליל בקול הדמות ואפקט פגיעה נושאי — קלפי טאקי לזי, חותמת רשמית לביבי, סהרוני ירח ל־Sailor Moon, קפיצת בטן למנכ״ל בלובר, דקירת אף זהב לניגי, לייזר מצח ל־Kazuya, דריכת עקב לסטיבי, מתיחת גומי לחגורה האלסטית והטחת סאנדיי לפטריק. בטבלת המהלכים הן מסומנות ב־★.<br><b>מלך הזירה 4–6 גם מקומי!</b> ב־<b class="ltr">VS ← מלך הזירה ← מקומי</b>: לכל מתמודד שלט משלו, מגע או מחשב, המנצח נשאר עם החיים שנשארו לו. וגם: <b>רנדום דמות ורנדום זירה</b> בבחירת הדמויות, <b>6 שירי קרב</b> ברוטציה ובבורר למטה, ו־<b>2v2 אונליין = 4 מכשירים נפרדים</b> עם קוד חדר.<br><b>אולטימייט!</b> ב־<b>30% חיים</b> הכפתור נדלק בזהב: פעם אחת לסיבוב, לכל אחת מ־22 הדמויות קאט־סין משלה אם פוגעים — וויף או חסימה משאירים אתכם חשופים. וגם שבירת רצפה וקיר, אונליין 1v1 בחדר פרטי, ותמיכת שלט מלאה (PlayStation/Xbox).</div>
         <div class="pad-menu-status" id="pad-menu-status">🎮 שלט: בודק זיהוי… (אבחון שלט v3)</div>
       </div>
       <div class="music-picker" role="group" aria-label="בחירת מוזיקת קרב">
@@ -2124,6 +2124,36 @@ function $(id) { return document.getElementById(id); }
 function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
 function easeIn(t) { return t * t * t; }
 function easeInOut(t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+/* Cinematic combat feel (from the Ehona combo video): every move has a
+   WEIGHT. Light jabs snap, launchers coil deep then explode upward,
+   enders fold the whole body over. Weight drives anticipation depth,
+   squash/stretch, hitstop, shake, camera punch-in and impact streaks —
+   the same system for all 22 fighters, layered over their signature
+   poses, so nobody's identity changes, only how hard the hit reads. */
+function moveWeight(mv, moveId) {
+  if (!mv) return 0.3;
+  if (moveId === "smash") return 1.25;
+  if (mv.kind === "launcher" || mv.role === "launcher") return 1.05;
+  if (mv.kind === "ender" || mv.kind === "wallbreak" || mv.role === "ender") return 1.1;
+  if (mv.kind === "sweep" || mv.dmg >= 13) return 0.9;
+  if (mv.kind === "extender" || mv.role === "extender") return 0.65;
+  if (mv.dmg >= 8.5) return 0.55;
+  return 0.3;
+}
+/* Attack extension curve: hold the coil (anticipation reads), then snap
+   late and fast into the strike, hold the strike pose a beat, and recoil
+   with a small overshoot before settling back to guard. Pose-only. */
+function attackCurve(pp, hitP) {
+  if (pp < hitP) {
+    var wp = pp / Math.max(0.05, hitP);
+    return wp < 0.62 ? -0.46 * easeOut(wp / 0.62)
+                     : lerp(-0.46, 1, Math.pow((wp - 0.62) / 0.38, 2.2));
+  }
+  var rp = (pp - hitP) / Math.max(0.05, 1 - hitP);
+  if (rp < 0.22) return 1;
+  var q = (rp - 0.22) / 0.78;
+  return lerp(1, -0.13, easeInOut(q)) - Math.sin(q * Math.PI) * 0.10;
+}
 /* deterministic pseudo-random for scenery */
 function srand(seed) { var x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 
@@ -4719,7 +4749,7 @@ var ARENAS = [
 ];
 
 /* camera + world->screen */
-var cam = { x: 0, y: 0, viewW: 14.5, shake: 0, shakeX: 0, shakeY: 0 };
+var cam = { x: 0, y: 0, viewW: 14.5, shake: 0, shakeX: 0, shakeY: 0, punch: 0 };
 function groundY() { return VH * 0.845 + cam.y * wScale(); } /* physics floor == drawn floor, camera included */
 function w2sx(x) { return (x - cam.x) / cam.viewW * VW + VW / 2; }
 function w2sy(y) { return groundY() - y * wScale(); }
@@ -7346,9 +7376,13 @@ function computePose(f, t) {
   } else if (st === "air" || st === "launched") {
     if (st === "launched") expr = f.backSlamT > 0.3 ? "hurt" : "dizzy"; /* airborne stun reads on the face */
     if (st === "air" && f.recoverT > 0) expr = "angry"; /* determined flip out */
-    lean = clamp(f.vy * -0.55, -7, 9);
-    squashY = f.vy > 3 ? 1.07 : f.vy < -6 ? 0.96 : 1;
-    squashX = 2 - squashY > 1.07 ? 0.95 : 1;
+    /* launch arc: stretch along the velocity, squash round at the apex
+       hang, lean into the travel direction — the video's pop-up read */
+    lean = clamp(f.vy * -0.55 + f.vx * f.facing * 1.1, -10, 12);
+    var spdY = Math.abs(f.vy);
+    squashY = 1 + clamp(spdY * 0.010, 0, 0.11);
+    squashX = 1 - clamp(spdY * 0.006, 0, 0.06);
+    if (st === "launched" && spdY < 1.7 && f.y > 1.2) { squashY *= 0.94; squashX *= 1.05; }
     headTilt = clamp(f.vy * 0.35, -3, 3);
   } else if (st === "getup") {
     var gp = clamp(f.stateT / 0.38, 0, 1);
@@ -7389,6 +7423,23 @@ function computePose(f, t) {
     else if (dirKey === "uf") { lean += 4 * sq2; bob -= 7.5 * sq2; headTilt -= 2.4 * sq2; }
     else if (dirKey === "ub") { lean -= 8.5 * sq2; bob -= 6 * sq2; twist *= 1.3; }
     else if (dirKey === "a") { bob -= 3 * sq2; }
+    /* weight coil: heavy moves sink and wind back before they fire;
+       launchers then stretch tall, enders fold wide (video language) */
+    var wgtP = moveWeight(mv, f.moveId);
+    var coilQ = windQ * (1 - strike);
+    squashY *= 1 - (0.04 + 0.12 * wgtP) * coilQ;
+    squashX *= 1 + (0.02 + 0.07 * wgtP) * coilQ;
+    lean -= (1.5 + 4.5 * wgtP) * coilQ;
+    bob += (2 + 6 * wgtP) * coilQ;
+    var strikeQ = easeOut(strike) * (1 - recQ * 0.85);
+    if (mv.kind === "launcher" || mv.role === "launcher") {
+      squashY *= 1 + 0.15 * strikeQ; squashX *= 1 - 0.06 * strikeQ;
+      bob -= 9 * strikeQ; lean -= 2 * strikeQ;
+    } else if (mv.kind === "ender" || mv.kind === "sweep" || f.moveId === "smash") {
+      squashX *= 1 + 0.07 * strikeQ; squashY *= 1 - 0.04 * strikeQ;
+    } else if (wgtP >= 0.55) {
+      squashX *= 1 + 0.05 * strikeQ;
+    }
     if (def.id === "ehona") bob += Math.sin(p * Math.PI * 2) * 2.4;
     else if (def.id === "nora") headTilt += Math.sin(p * Math.PI) * 2.4;
     expr = p < 0.75 ? "shout" : "angry";
@@ -7403,10 +7454,12 @@ function computePose(f, t) {
     }
   } else if (st === "hurt" || st === "blockstun" || st === "wallstun") {
     var hp2 = clamp(f.stateT / Math.max(0.12, f.stunDur), 0, 1);
-    lean = -13 * (1 - hp2) * (st === "blockstun" ? 0.45 : 1);
+    lean = -15 * (1 - hp2) * (st === "blockstun" ? 0.45 : 1);
     bob = 2.5 * (1 - hp2);
+    headTilt = -8 * (1 - hp2) * (st === "blockstun" ? 0.4 : 1); /* head snaps back on impact */
     expr = st === "hurt" ? "hurt" : "block";
     squashY = 1 - 0.06 * (1 - hp2);
+    squashX = 1 + 0.05 * (1 - hp2);
   } else if (st === "down") {
     expr = "ko"; bob = 3 + Math.sin(ph * 2.2) * 0.8; /* breathing on the floor */
   } else if (st === "win") {
@@ -7433,7 +7486,11 @@ function computePose(f, t) {
     expr = ip > 0.5 ? "shout" : "angry";
     if (def.id === "ehona") expr = "happy";
   }
-  if (f.landT > 0) { var lt = f.landT / 0.18; squashY *= 1 - 0.16 * lt; squashX *= 1 + 0.13 * lt; bob += 4 * lt; }
+  if (f.landT > 0) { /* impact squash, then a springy stretch settle */
+    var lp = 1 - clamp(f.landT / 0.18, 0, 1);
+    var spring = Math.exp(-lp * 3.2) * Math.cos(lp * 7);
+    squashY *= 1 - 0.17 * spring; squashX *= 1 + 0.13 * spring; bob += 4 * (1 - lp);
+  }
   if (f.jumpSquashT > 0) { var jt = f.jumpSquashT / 0.14; squashY *= 1 - 0.13 * jt; squashX *= 1 + 0.1 * jt; }
   if (f.flashT > 0 && st === "hurt") squashX *= 1.05;
 
@@ -7581,9 +7638,7 @@ function computePose(f, t) {
   if (st === "attack") {
     var m = getMove(f, f.moveId), pp = clamp(f.stateT / m.dur, 0, 1);
     var hitP = m.hitAt / m.dur;
-    var ext;
-    if (pp < hitP) { var wp = pp / hitP; ext = wp < 0.5 ? -0.42 * easeOut(wp / 0.5) : lerp(-0.42, 1, easeIn((wp - 0.5) / 0.5)); }
-    else { var rp2 = (pp - hitP) / (1 - hitP); ext = rp2 < 0.3 ? 1 : lerp(1, -0.13, easeInOut((rp2 - 0.3) / 0.7)); }
+    var ext = attackCurve(pp, hitP);
     var A = m.anim || "jab";
     /* strike targets per animation: [windX,windY, strikeX,strikeY] relative to chest (arms) or feet-origin (legs) */
     var ARM = {
@@ -7603,7 +7658,7 @@ function computePose(f, t) {
     };
     var isArm = m.limb === "armF" || m.limb === "armB";
     function blend(guard, wind, strike, e) {
-      if (e < 0) return mixPt(guard, wind, -e / 0.42);
+      if (e < 0) return mixPt(guard, wind, clamp(-e / 0.46, 0, 1));
       return mixPt(guard, strike, easeOut(e));
     }
     if (isArm) {
@@ -7794,9 +7849,7 @@ function ensureSpriteParts(def) {
 function attackExt(f) {
   if (f.state !== "attack") return 0;
   var m = getMove(f, f.moveId), pp = clamp(f.stateT / m.dur, 0, 1), hitP = m.hitAt / m.dur;
-  if (pp < hitP) { var wp = pp / hitP; return wp < 0.5 ? -0.42 * easeOut(wp / 0.5) : lerp(-0.42, 1, easeIn((wp - 0.5) / 0.5)); }
-  var rp = (pp - hitP) / (1 - hitP);
-  return rp < 0.3 ? 1 : lerp(1, -0.13, easeInOut((rp - 0.3) / 0.7));
+  return attackCurve(pp, hitP);
 }
 
 /* ---- Segmented body parts, cut at runtime from the embedded sprite ----
@@ -8247,6 +8300,7 @@ function drawSpriteFighter(g, def, pose, f, opts) {
   var sx = pose.squashX, sy = pose.squashY;
   sy *= 1 - crouch * 0.30; sx *= 1 + crouch * 0.16;      /* crouch squash, feet planted */
   var smear = 0;                                         /* motion-smear copies behind */
+  var smearDX = -8, smearDY = 0;                         /* smear trails opposite the strike */
 
   if (st === "idle" || st === "crouch" || st === "block") {
     /* breathing + a sway with each character's own tempo */
@@ -8271,13 +8325,17 @@ function drawSpriteFighter(g, def, pose, f, opts) {
     sx *= 1 - Math.sin(gp0 * 2) * 0.036 * sr;
     if (sr > 0.85) smear = 0.35;
   }
-  if (st === "dash") { sx *= 1.24; sy *= 0.88; rot += 0.14 * (f.dashDirRel || 1); yOff += 3; smear = 1; }
+  if (st === "dash") { sx *= 1.24; sy *= 0.88; rot += 0.14 * (f.dashDirRel || 1); yOff += 3; smear = 1.15; smearDX = -13 * (f.dashDirRel || 1); }
   if (st === "air") {
     rot += clamp(f.vy * -0.012, -0.09, 0.11);
-    if (f.vy > 2) { sy *= 1.05; sx *= 0.97; }            /* rising stretch */
-    else if (f.vy < -5) { sy *= 0.97; sx *= 1.03; }      /* falling squash */
+    if (f.vy > 2) { sy *= 1 + clamp(f.vy * 0.009, 0, 0.10); sx *= 0.97; }       /* rising stretch */
+    else if (f.vy < -5) { sy *= 1 + clamp(-f.vy * 0.007, 0, 0.08); sx *= 0.98; } /* dive stretch */
+    if (Math.abs(f.vy) > 7) { smear = Math.max(smear, 0.55); smearDX = -4; smearDY = f.vy > 0 ? 8 : -8; }
   }
-  if (st === "launched") { rot += Math.sin(ph * 13) * 0.09; sx *= 1 + Math.sin(ph * 17) * 0.04; sy *= 1 - Math.sin(ph * 17) * 0.03;
+  if (st === "launched") { rot += Math.sin(ph * 13) * 0.09 + clamp(f.vx * f.facing * 0.009, -0.08, 0.08);
+    sx *= (1 + Math.sin(ph * 17) * 0.04) * (1 - clamp(Math.abs(f.vy) * 0.005, 0, 0.05));
+    sy *= (1 - Math.sin(ph * 17) * 0.03) * (1 + clamp(Math.abs(f.vy) * 0.008, 0, 0.09));
+    if (Math.abs(f.vy) > 5.5) { smear = Math.max(smear, 0.5); smearDX = -clamp(f.vx * f.facing, -6, 6); smearDY = f.vy > 0 ? 8 : -8; }
     if (f.backSlamT > 0) { var bq = clamp(f.backSlamT / 0.55, 0, 1); sy *= 1 - 0.16 * bq; sx *= 1 + 0.13 * bq; } /* impact squash */ }
   if (st === "air" && f.recoverT > 0) {
     var rq = Math.sin(clamp(1 - f.recoverT / RECOVER_TIME, 0, 1) * Math.PI);
@@ -8290,13 +8348,23 @@ function drawSpriteFighter(g, def, pose, f, opts) {
     xOff -= kk * 7.5; rot -= kk * 0.11; yOff -= kk * 2.5;
     xOff += Math.sin(ph * 72) * 1.6 * kk;                /* impact shake */
     sx *= 1 + kk * 0.08; sy *= 1 - kk * 0.06;
+    var flashQ = clamp((f.flashT || 0) / 0.13, 0, 1);    /* body compresses on contact */
+    sx *= 1 - 0.09 * flashQ; sy *= 1 + 0.05 * flashQ; xOff -= 3.5 * flashQ;
   }
   if (mv) {
     var A = mv.anim || "";
-    if (ext < 0) {                                       /* wind-up coil */
-      rot += ext * 0.16; sy *= 1 + ext * 0.13; sx *= 1 - ext * 0.07; xOff += ext * 6; yOff -= ext * 3;
+    var wgtS = moveWeight(mv, f.moveId);
+    if (ext < 0) {                                       /* wind-up coil, deeper for heavy moves */
+      rot += ext * (0.16 + 0.10 * wgtS);
+      sy *= 1 + ext * (0.13 + 0.17 * wgtS);
+      sx *= 1 - ext * (0.07 + 0.08 * wgtS);
+      xOff += ext * (6 + 5 * wgtS); yOff -= ext * 3;
     } else {                                             /* strike */
-      xOff += ext * 10.5; smear = Math.max(smear, ext);
+      xOff += ext * (10.5 + 4 * wgtS);
+      smear = Math.max(smear, ext * (0.8 + 0.45 * wgtS));
+      if (A === "upper" || A === "dragon" || A === "risingJab" || A === "crouchUpper") { smearDX = -3; smearDY = 8; }
+      else if (A === "hammer" || A === "axeKick" || A === "floorSmash") { smearDX = -4; smearDY = -8; }
+      else if (A === "sweep" || A === "slideKick" || A === "slidePalm") { smearDX = -12; smearDY = 2; }
       if (A === "upper" || A === "dragon" || A === "risingJab" || A === "crouchUpper") {
         rot -= ext * 0.11; yOff -= ext * 5; sy *= 1 + ext * 0.09; sx *= 1 - ext * 0.04;
       } else if (A === "hammer" || A === "axeKick") {
@@ -8323,6 +8391,13 @@ function drawSpriteFighter(g, def, pose, f, opts) {
     }
   }
 
+  if (typeof game !== "undefined" && game.floorBreak &&
+      (f === game.floorBreak.att || f === game.floorBreak.def)) {
+    if (game.floorBreak.phase === "crack") {
+      if (f === game.floorBreak.def) { sy *= 0.80; sx *= 1.16; }  /* smashed flat into the cracking floor */
+      else { sy *= 0.93; sx *= 1.07; }                            /* attacker folded over the slam */
+    } else { sy *= 1.13; sx *= 0.94; smear = Math.max(smear, 0.7); smearDX = 0; smearDY = -9; } /* fall stretch */
+  }
   if (def.id === "benadam") {
     /* joke photo character: the photo itself wiggles — squash, tilt, hop,
        spin and point-at-self emphasis, never pixel-segmented */
@@ -8363,12 +8438,13 @@ function drawSpriteFighter(g, def, pose, f, opts) {
   g.translate(xOff, yOff);
   g.translate(0, -H * 0.36); g.rotate(rot); g.translate(0, H * 0.36);
   /* motion smear: stretched copies trailing behind the strike/dash */
-  if (smear > 0.3 && !tint) {
-    for (var si = 1; si >= 1; si--) {
+  if (smear > 0.3 && !tint && !REDUCED) {
+    var smearCopies = (smear > 0.8 && !PERF.coarse && PERF.tier === 0) ? 2 : 1;
+    for (var si = smearCopies; si >= 1; si--) {
       g.save();
-      g.globalAlpha = 0.07 * smear / si;
-      g.translate(-si * 8 * smear, 0);
-      g.scale(sx * (1 + 0.05 * si), sy);
+      g.globalAlpha = 0.085 * Math.min(smear, 1.2) / si;
+      g.translate(si * smearDX * smear, si * smearDY * smear);
+      g.scale(sx * (1 + 0.05 * si), sy * (1 + Math.abs(smearDY) * 0.004 * si));
       g.drawImage(img, -spr.ax * W, -H, W, H);
       g.restore();
     }
@@ -10050,7 +10126,7 @@ function resetPositions() {
   game.floorLevel = 0; game.floorBroken = false; game.floorBreak = null;
   game.floorBreakX = 0; game.floorHintShown = false; game.ult = null; game.tagKO = null;
   resetWalls(); /* walls whole again every round / training reset */
-  cam.x = 0; cam.y = 0; cam.viewW = 14.5; cam.shake = 0;
+  cam.x = 0; cam.y = 0; cam.viewW = 14.5; cam.shake = 0; cam.punch = 0;
   hideCombo(); updateBars(true);
 }
 
@@ -10114,12 +10190,30 @@ function spawnSparks(x, y, color, big) {
 /* Contact-point verdict: a clean hit bursts as a white/gold starburst at
    the exact contact point; a block shows a blue shield hex + ring there.
    No text needed to tell hit from block. */
-function spawnContact(x, y, blocked, heavy, color) {
+function spawnContact(x, y, blocked, heavy, color, dirX, dirY) {
   if (netSilent) return;
   contactFx.push({ x: x, y: y, blocked: !!blocked, heavy: !!heavy,
     color: color || "#ffd34d", life: blocked ? 0.30 : 0.26, maxLife: blocked ? 0.30 : 0.26,
-    rot: rand(0, 6.28) });
+    rot: rand(0, 6.28), dirX: dirX || 0, dirY: dirY || 0 });
   if (contactFx.length > 10) contactFx.shift();
+}
+/* Impact streaks fly ALONG the hit direction (launcher = up, ender =
+   down-forward, jab = forward): the force vector reads in one frame. */
+function spawnImpactStreaks(x, y, dirX, dirY, color, heavy) {
+  if (netSilent || REDUCED) return;
+  if (particles.length > fxParticleCap()) return;
+  var n = heavy ? 10 : 6;
+  var base = Math.atan2(dirY, dirX);
+  for (var i = 0; i < n; i++) {
+    var a = base + rand(-0.55, 0.55), sp = rand(4.5, heavy ? 10.5 : 7.5);
+    particles.push({
+      x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      life: rand(0.12, 0.24), maxLife: 0.24,
+      color: i % 3 ? color : "#ffffff",
+      size: heavy ? 4.6 : 3.6, grav: 1.5, bounce: false, streak: true
+    });
+  }
+  trimFx();
 }
 function spawnDebris(x, y, count, colors, speed) {
   if (netSilent) return;
@@ -11080,7 +11174,8 @@ function startFloorBreak(att, def) {
   ghosts = [];
   cpu.ai.plan = []; cpu.ai.smashT = 0; cpu.ai.floorIntent = false;
   cam.shake = Math.max(cam.shake, 0.44);
-  game.hitstop = Math.max(game.hitstop, 0.13);
+  game.hitstop = Math.max(game.hitstop, 0.15);
+  if (!REDUCED) cam.punch = Math.max(cam.punch || 0, 0.85);
   game.flash = Math.max(game.flash, 0.3);
   sfx.floorCrack(); sfx.cheer(true);
   spawnDebris(def.x, 0.1, 26, [T.floorLine, T.floor, T.floorDark, "#0b0e1a"], 4.6);
@@ -11139,6 +11234,11 @@ function updateFloorBreak(dt) {
     spawnDebris(fb.x + rand(-1.4, 1.4), rand(-0.4, 0.5), 1, [T.floorLine, T.floorDark, T.lowerFloorLine], 1.6);
   }
   if (Math.random() < dt * 14) spawnDust(fb.x + rand(-1, 1), rand(-0.6, 0.2), 1, 1.4);
+  if (!REDUCED && Math.random() < dt * 22 && particles.length <= fxParticleCap()) {
+    particles.push({ x: fb.x + rand(-1.6, 1.6), y: rand(0.6, 2.6), vx: 0, vy: rand(-7, -4.5),
+      life: rand(0.16, 0.3), maxLife: 0.3, color: Math.random() < 0.5 ? "#ffffff" : "#ffd34d",
+      size: 3.6, grav: 0, bounce: false, streak: true });
+  }
   if (p >= 1) finishFloorBreak();
 }
 function finishFloorBreak() {
@@ -11177,7 +11277,8 @@ function finishFloorBreak() {
   def.facing = -att.facing;
   if (def === cpu) { cpu.ai.mashArmed = false; cpu.ai.mashT = 0; cpu.ai.mashDelayT = 0; }
   cam.shake = Math.max(cam.shake, 0.44);
-  game.hitstop = Math.max(game.hitstop, 0.09);
+  game.hitstop = Math.max(game.hitstop, 0.13);
+  if (!REDUCED) cam.punch = Math.max(cam.punch || 0, 0.75);
   sfx.backSlam(); sfx.land(); sfx.ender();
   spawnDust(att.x, 0.04, 12, 2.6);
   spawnDust(def.x, 0.04, 28, 4.2);
@@ -11628,12 +11729,18 @@ function resolveHit(att, moveId, opts) {
     spawnSigFx(att, mv, hitX, hitYPos, heavy);
   }
   spawnSparks(hitX, hitYPos, att.def.accent, heavy);
-  spawnContact(hitX, hitYPos, false, heavy, att.def.accent);
+  var hitDirY = (mv.kind === "launcher" || mv.role === "launcher") ? 1
+    : (mv.kind === "ender" || mv.role === "ender" || isSmash) ? -0.75 : 0.15;
+  spawnContact(hitX, hitYPos, false, heavy, att.def.accent, att.facing, hitDirY);
+  spawnImpactStreaks(hitX, hitYPos, att.facing, hitDirY, att.def.accent, heavy);
   spawnParticles(hitX, hitYPos, "#ffffff", heavy ? 14 : 8, heavy ? 5 : 3.4, 1.6, 0.45, 3.4, 12);
   addFloater(def.x + rand(-0.2, 0.2), def.y + defH + 0.25, Math.round(dmg) + "", counter ? "#ff8fa3" : "#ffd34d", heavy);
   if (counter) { showTag("קאונטר!"); }
-  game.hitstop = Math.max(game.hitstop, heavy ? 0.085 : 0.045);
-  cam.shake = Math.max(cam.shake, heavy ? 0.16 : 0.07);
+  /* freeze-frame scaled by weight: jabs tick, launchers/enders hang */
+  var wgtH = moveWeight(mv, moveId) + (counter ? 0.25 : 0) + (airborneDef ? 0.12 : 0);
+  game.hitstop = Math.max(game.hitstop, 0.028 + wgtH * 0.062);
+  cam.shake = Math.max(cam.shake, 0.05 + wgtH * 0.13);
+  if (!REDUCED) cam.punch = Math.max(cam.punch || 0, wgtH * 0.5);
   if (isLocalFighter(def)) hurtFlash(heavy ? 0.55 : 0.3);
 
   var launch = mv.kind === "launcher"; /* only the character's designated launcher pops a grounded rival */
@@ -11719,6 +11826,7 @@ function resolveHit(att, moveId, opts) {
     att.comboPhase = "שבירת קיר!";
     cam.shake = Math.max(cam.shake, 0.55);
     game.hitstop = Math.max(game.hitstop, 0.14);
+    if (!REDUCED) cam.punch = Math.max(cam.punch || 0, 0.8);
     sfx.floorBreak(); sfx.ender(); sfx.cheer(true);
     announce("שבירת קיר!", "הזירה התרחבה — היריב מסטון על הקרקע!");
     showTag(att.def.name + ": שבירת קיר! היריב מסטון, לא מושגר");
@@ -11747,7 +11855,8 @@ function resolveHit(att, moveId, opts) {
         color: li % 2 ? "#ff2e88" : "#ffffff", size: 3.4, grav: -2, bounce: false, streak: true });
     }
     rings.push({ x: def.x, y: def.y + 0.7, r: 0.15, maxR: 1.25, life: 0.26, maxLife: 0.26, color: "#ff2e88" });
-    addGhost(def);
+    rings.push({ x: def.x, y: 0.18, r: 0.12, maxR: 1.7, life: 0.3, maxLife: 0.3, color: "#ffffff" });
+    addGhost(def); addGhost(att);
   } else if (airborneDef) {
     /* juggle hit: keep aloft with diminishing pop + carry toward attacker front */
     if (def.state !== "launched") def.mashCount = 0; /* anti-air hit = a new launch */
@@ -11768,6 +11877,7 @@ function resolveHit(att, moveId, opts) {
       sfx.ender(); showTag(att.def.name + ": " + mv.name);
       cam.shake = Math.max(cam.shake, 0.3);
       game.hitstop = Math.max(game.hitstop, 0.12);
+      addGhost(def);
     } else {
       /* every successive juggle hit pushes a bit harder, so the rival
          gradually drifts out of range and the combo ends on its own */
@@ -11775,6 +11885,7 @@ function resolveHit(att, moveId, opts) {
       def.vy = Math.max(def.vy * 0.25, mv.pop * popScale * 0.7 * (mv.role === "antiair" ? 1.18 : 1) + 0.7);
       def.vx = att.facing * (1.05 + def.juggleHits * 0.62 + att.comboHits * 0.12) * charOf(att.def).push;
       att.comboPhase = "ג'אגל!";
+      addGhost(def);
     }
     /* carry: strong early so routes connect, fading as knockback grows */
     var idealX = att.x + att.facing * (1.25 + def.juggleHits * 0.055);
@@ -11949,6 +12060,7 @@ function updateThrow(att, dt) {
     sfx.ender(); sfx.cheer(true);
     cam.shake = Math.max(cam.shake, 0.34);
     game.hitstop = Math.max(game.hitstop, 0.11);
+    if (!REDUCED) cam.punch = Math.max(cam.punch || 0, 0.6);
     spawnDust(def.x, 0.05, 20, 3.4);
     spawnSparks(def.x, 0.35, att.def.accent, true);
     if (att.throwKind === "cardstorm") spawnCardBurst(def.x, 0.7, 16);
@@ -12045,6 +12157,7 @@ function koFighter(att, def, mv) {
   sfx.ko(); sfx.cheer(true);
   if (ultKo) sfx.ultMotif(att.def.id, 6, true);
   cam.shake = ultKo ? 0.55 : 0.42; game.hitstop = ultKo ? 0.2 : 0.16;
+  if (!REDUCED) cam.punch = Math.max(cam.punch || 0, ultKo ? 1.1 : 0.9);
   game.slowmo = ultKo ? 1.15 : 0.85; game.flash = ultKo ? 0.8 : 0.7;
   spawnSparks(def.x, def.y + 1.2, "#ffd34d", true);
   spawnParticles(def.x, def.y + 1.2, att.def.accent, 34, 7, 3, 0.8, 4.4, 10);
@@ -13928,14 +14041,18 @@ function updateCamera(dt) {
   }
   var mid = (player.x + cpu.x) / 2;
   var sep = Math.abs(player.x - cpu.x);
-  var targetView = clamp(13.4 + sep * 0.4, 13.4, 17.2);
   var maxY = Math.max(player.y, cpu.y);
-  cam.viewW = lerp(cam.viewW, targetView, Math.min(1, dt * 3.2));
+  /* widen a touch when somebody is launched high so the arc stays framed,
+     and punch IN briefly on heavy contact (cam.punch, set by hits) */
+  var targetView = clamp(13.4 + sep * 0.4 + clamp(maxY - 2.1, 0, 1.7) * 0.6, 13.4, 17.6);
+  cam.punch = Math.max(0, (cam.punch || 0) - dt * 3.4);
+  targetView = Math.max(12.4, targetView - (cam.punch || 0));
+  cam.viewW = lerp(cam.viewW, targetView, Math.min(1, dt * (cam.punch > 0.05 ? 9 : 3.2)));
   var halfView = cam.viewW / 2;
   var loX = stageMinX() - 1.6 + halfView * 0.55, hiX = stageMaxX() + 1.6 - halfView * 0.55;
   var targetX = loX > hiX ? (stageMinX() + stageMaxX()) / 2 : clamp(mid, loX, hiX);
   cam.x = lerp(cam.x, targetX, Math.min(1, dt * 5));
-  cam.y = lerp(cam.y, clamp(maxY * 0.32, 0, 1.1), Math.min(1, dt * 4));
+  cam.y = lerp(cam.y, clamp(maxY * 0.38, 0, 1.35), Math.min(1, dt * 4));
   if (cam.shake > 0) {
     cam.shake = Math.max(0, cam.shake - dt * 1.5);
     var s = REDUCED ? cam.shake * 8 : cam.shake * 46;
@@ -15615,6 +15732,13 @@ function drawContactFx() {
     var sx = w2sx(c.x), sy = w2sy(c.y), sc = wScale() / 62;
     ctx.save();
     ctx.globalAlpha = 1 - q * 0.85;
+    if (!c.blocked && (c.dirX || c.dirY)) {
+      /* starburst stretched along the force vector, not a round blob */
+      ctx.translate(sx, sy);
+      ctx.rotate(Math.atan2(-(c.dirY || 0), c.dirX || 1));
+      ctx.scale(1.38, 0.76);
+      ctx.translate(-sx, -sy);
+    }
     if (c.blocked) {
       /* blue shield hex + expanding ring: blocked, unmistakable */
       var hr = (c.heavy ? 30 : 23) * sc * (0.8 + q * 0.45);
@@ -18575,7 +18699,7 @@ function netRelayPacket(pkt, fromSlot) {
 /* Online protocol version: bumped when the wire format changes, so a
    phone still on an old cached copy gets a clear message instead of a
    silent hang/desync. */
-var NET_VERSION = 3; /* signature round: move timings changed */
+var NET_VERSION = 4; /* cinematic feel round: hitstop/camera timing changed */
 /* ICE servers for phone-to-phone rooms. PeerJS defaults offer TURN only
    over UDP:3478, which many mobile carriers/CGNATs block or mangle, so
    the data channel never opens even though signaling works. Add extra
@@ -20445,7 +20569,19 @@ window.__arena = {
              canvas: canvas.width + "x" + canvas.height,
              particleCap: fxParticleCap(), ghostCap: PERF.ghostCap() };
   },
-  ensureSpriteParts: ensureSpriteParts, SPRITES: SPRITES
+  ensureSpriteParts: ensureSpriteParts, SPRITES: SPRITES,
+  /* cinematic feel round hooks */
+  FIGHTERS: FIGHTERS, NET_VERSION: NET_VERSION, cam: cam,
+  moveWeight: moveWeight, attackCurve: attackCurve,
+  startAttack: startAttack, startDash: startDash,
+  resetTrainingPositions: resetTrainingPositions,
+  spawnContact: spawnContact, spawnImpactStreaks: spawnImpactStreaks,
+  spawnSparks: spawnSparks, addGhost: addGhost,
+  updateCamera: updateCamera, updateFx: updateFx, render: render,
+  startFloorBreak: startFloorBreak, updateFloorBreak: updateFloorBreak,
+  finishFloorBreak: finishFloorBreak,
+  fxArrays: function () { return { particles: particles, rings: rings, ghosts: ghosts, contactFx: contactFx, debris: debris }; },
+  clearFx: function () { particles = []; rings = []; ghosts = []; contactFx = []; debris = []; }
 };
 })();
 </script>
