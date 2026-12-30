@@ -1457,6 +1457,22 @@
   #menu-overlay.menu-enter .mode-card:nth-child(2){animation-delay:.26s}
   #menu-overlay.menu-enter .menu-actions{animation:menuItemIn .55s cubic-bezier(.2,.9,.25,1) .36s both}
   @keyframes menuItemIn{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+  /* Phone GPU diet: filter:brightness() pulses force a repaint of the
+     element (and its shadows) every frame on mobile; opacity/transform
+     pulses composite for free and read the same. Desktop keeps the
+     original filter pulses. */
+  @media (pointer:coarse){
+    @keyframes lowpulse{from{opacity:.68}to{opacity:1}}
+    @keyframes titleGlow{from{opacity:.9}to{opacity:1}}
+    @keyframes startPulse{from{transform:scale(1)}to{transform:scale(1.035)}}
+    @keyframes titlePlayPulse{from{opacity:.9}to{opacity:1}}
+    .title-poster-wrap{will-change:transform}
+    .title-bg{filter:blur(16px) brightness(.5) saturate(1.3)}
+    /* fullscreen mix-blend scanlines blend against the canvas on every
+       composite; the in-canvas CRT pass already draws scanlines */
+    #scanlines{display:none}
+    #rotstage #screen-main .mode-word{will-change:transform}
+  }
   @media (prefers-reduced-motion:reduce){
     .title-poster-wrap,.title-sweep,.title-play{animation:none}
     #title-overlay,#title-overlay .title-poster-wrap,.title-poster,.title-actions,.title-settings{transition:none}
@@ -1506,10 +1522,15 @@
   #rotstage .ghost-btn:active,#rotstage .music-btn:active,#rotstage .diff-btn:active,
   #rotstage .arena-btn:active,#rotstage .king-chip:active{transform:translateY(3px);filter:brightness(1.25)}
   #rotstage .menu-panel{position:relative}
-  #rotstage .menu-panel::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;opacity:.5;
-    background:linear-gradient(115deg,transparent 30%,rgba(125,211,252,.10) 45%,rgba(255,46,136,.10) 55%,transparent 70%);
-    background-size:260% 100%;animation:panelSheen 9s ease-in-out infinite alternate}
-  @keyframes panelSheen{from{background-position:110% 0}to{background-position:-10% 0}}
+  /* sheen drifts by transform (composited), not background-position
+     (repaints the whole panel gradient every frame) */
+  #rotstage .menu-panel::before{content:"";position:absolute;inset:0 -35%;pointer-events:none;z-index:0;opacity:.5;
+    background:linear-gradient(115deg,transparent 38%,rgba(125,211,252,.10) 47%,rgba(255,46,136,.10) 53%,transparent 62%);
+    /* stepped drift: a continuous transform on this panel-size layer
+       re-composites the whole menu every frame on phone GPUs; 2 steps a
+       second keeps the sheen alive (and fits the 16-bit look) for free */
+    animation:panelSheen 9s steps(18) infinite alternate}
+  @keyframes panelSheen{from{transform:translateX(14%)}to{transform:translateX(-14%)}}
   #rotstage .menu-screen{position:relative;z-index:1}
   body.pad-connected #rotstage button:focus{outline:4px solid #ffd34d;outline-offset:2px;
     filter:brightness(1.18);box-shadow:0 0 0 3px #05070f,0 0 24px rgba(255,211,77,.75)}
@@ -4397,7 +4418,7 @@ function updateMusic(dt) {
     if (battleMusic.previewT <= 0) { stopMusicPreview(); return; }
     el = battleMusicEl();
     battleMusic.vol = BATTLE_TRACKS[battleMusic.preview].vol;
-    el.volume = battleMusic.vol;
+    if (Math.abs(el.volume - battleMusic.vol) > 0.002) el.volume = battleMusic.vol;
     if (el.paused) {
       battleMusic.retryT -= dt;
       if (battleMusic.retryT <= 0) {
@@ -4421,7 +4442,7 @@ function updateMusic(dt) {
       if (paused || audio.muted) { el.pause(); }
       else { /* matchEnd / back to menu: quick fade, then stop */
         battleMusic.vol = Math.max(0, battleMusic.vol - dt * 1.6);
-        el.volume = battleMusic.vol;
+        if (Math.abs(el.volume - battleMusic.vol) > 0.002) el.volume = battleMusic.vol;
         if (battleMusic.vol <= 0) el.pause();
       }
     }
@@ -4444,12 +4465,79 @@ function updateMusic(dt) {
     }
   }
   battleMusic.vol = Math.min(BATTLE_TRACKS[battleMusic.track].vol, battleMusic.vol + dt * 0.9);
-  el.volume = battleMusic.vol;
+  if (Math.abs(el.volume - battleMusic.vol) > 0.002) el.volume = battleMusic.vol;
 }
 document.addEventListener("visibilitychange", function () { updateMusic(0); });
 
+/* ================= Phone performance =================
+   The fight used to render at the phone's full backing resolution
+   (2316x1080 on a 2400px phone: RS=4) with a soft-light CRT pass over
+   every pixel, full-sprite-size body parts (mostly transparent) for
+   both fighters and every ghost, and 22 select portraits redrawn
+   11x/sec behind every menu screen. On a desktop GPU that is nothing;
+   on a phone it is the whole frame budget, so the sim's dt cap turned
+   it into slow motion. Fixes, all visual-only (the sim and online
+   lockstep never see them):
+   - render-scale cap on coarse pointers + an adaptive governor that
+     steps resolution / particles down only while frames actually run
+     long, and back up when there is headroom;
+   - body parts cropped to their real pixels (exact same image, far
+     less transparent overdraw and ~70% less sprite memory), built
+     lazily for the fighters actually on screen;
+   - CRT finish pre-rendered once per size, blitted source-over;
+   - no canvas work at all behind the opaque title poster or a pause;
+   - select portraits animate only on the select screen, staggered;
+   - HUD DOM writes only when the value actually changed. */
+var PERF = {
+  coarse: !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches),
+  tier: 0,            /* 0 = best; governor steps down under load */
+  rsCaps: null,       /* per-tier backing-store scale caps */
+  emaMs: 16.7, winFrames: 0, winMs: 0, goodWins: 0, coolWins: 0, prevMode: "menu",
+  raiseNeed: 4        /* good windows before stepping back up (backs off) */
+};
+PERF.rsCaps = PERF.coarse ? [2, 1.6, 1.3, 1] : [4, 3, 2.2, 1.6];
+PERF.rsCap = function () { return PERF.rsCaps[PERF.tier]; };
+PERF.particleScale = function () { return [1, 0.8, 0.6, 0.45][PERF.tier]; };
+PERF.ghostCap = function () {
+  var base = PERF.coarse ? 9 : 14;
+  return PERF.tier >= 2 ? Math.min(base, 6) : base;
+};
+/* Called once per rAF with the real frame delta. Windows of ~75 frames:
+   a sustained average over 20ms steps quality down, sustained headroom
+   steps it back up. Hysteresis + cooldown keep it from oscillating,
+   and entering a fight from the menus earns one step back up (menu DOM
+   weight must not permanently soften the fight). */
+function perfGovernor(realDt) {
+  if (PERF.prevMode === "menu" && (game.mode === "intro" || game.mode === "fight")) {
+    if (PERF.tier > 0) { PERF.tier--; resize(); }
+    PERF.winFrames = 0; PERF.winMs = 0; PERF.coolWins = 1; PERF.goodWins = 0;
+  }
+  PERF.prevMode = game.mode;
+  /* Only fight frames govern quality: menu/select hitches are DOM-bound,
+     and dropping canvas resolution there would only soften the fight. */
+  if (game.mode === "menu") { PERF.winFrames = 0; PERF.winMs = 0; return; }
+  PERF.winFrames++; PERF.winMs += Math.min(realDt, 0.1) * 1000;
+  if (PERF.winFrames < 75) return;
+  var avg = PERF.winMs / PERF.winFrames;
+  PERF.emaMs = avg;
+  PERF.winFrames = 0; PERF.winMs = 0;
+  if (PERF.coolWins > 0) { PERF.coolWins--; return; }
+  if (avg > 20 && PERF.tier < 3) {
+    PERF.tier++; PERF.goodWins = 0; PERF.coolWins = 1;
+    PERF.raiseNeed = Math.min(12, PERF.raiseNeed * 2);
+    resize();
+  } else if (avg <= 17.8 && PERF.tier > 0) {
+    /* vsync-locked at this tier: there may be headroom for one step up.
+       Backoff (raiseNeed) keeps a borderline phone from oscillating. */
+    if (++PERF.goodWins >= PERF.raiseNeed) {
+      PERF.tier--; PERF.goodWins = 0; PERF.coolWins = 1; resize();
+    }
+  } else PERF.goodWins = 0;
+}
+var perfPausedRendered = false;
+
 /* ================= Canvas ================= */
-var canvas = $("game"), ctx = canvas.getContext("2d");
+var canvas = $("game"), ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
 var VW = 480, VH = 270; /* logical world resolution */
 var RS = 3;             /* backing-store scale: sprites render at device
                            resolution (nearest-neighbor) instead of being
@@ -4556,7 +4644,9 @@ function resize() {
   VH = 270;
   VW = Math.round(clamp(VH * DESIGN_W / DESIGN_H, 400, 640));
   var dpr = Math.min(window.devicePixelRatio || 1, 3);
-  RS = clamp(Math.round(DESIGN_H * stageScale * dpr) / VH, 1, 4);
+  RS = clamp(Math.round(DESIGN_H * stageScale * dpr) / VH, 1, PERF.rsCap());
+  crtOverlay = null; /* rebuilt lazily at the new backing size */
+  perfPausedRendered = false;
   var bw = Math.round(VW * RS), bh = Math.round(VH * RS);
   if (canvas.width !== bw) canvas.width = bw;
   if (canvas.height !== bh) canvas.height = bh;
@@ -4679,7 +4769,8 @@ function drawAmbient(T, t) {
     volcano: "#ff9a5c", space: "#c4b5fd", market: "#ffd34d", school: "#fda4af",
     lab: "#67e8f9", bamboo: "#a7f3c9", pirate: "#fde68a", stadium: "#ffffff" };
   var col = cols[T.kind] || "#ffe9a8", off = parallax(0.55);
-  for (var i = 0; i < 30; i++) {
+  var moteN = PERF.tier >= 2 ? 14 : PERF.coarse ? 20 : 30;
+  for (var i = 0; i < moteN; i++) {
     var sp = 6 + srand(i * 1.7) * 13;
     var x = ((srand(i * 3.9) * (VW + 60) + off + t * sp) % (VW + 60) + VW + 60) % (VW + 60) - 30;
     var y = 18 + srand(i * 7.3) * (VH * 0.72) + Math.sin(t * (0.7 + srand(i) * 0.9) + i * 2.1) * 6;
@@ -4691,26 +4782,38 @@ function drawAmbient(T, t) {
 /* CRT finish over the whole canvas: subtle scanlines + aperture grille +
    warm/cool split grade so colors pop like a 90s arcade monitor. DOM HUD
    sits above the canvas and stays crisp. */
-var crtPattern = null;
-function drawCRT() {
-  if (!crtPattern) {
-    var c = document.createElement("canvas"); c.width = 4; c.height = 4;
-    var g = c.getContext("2d");
-    g.fillStyle = "rgba(0,0,0,.11)"; g.fillRect(0, 3, 4, 1);
-    g.fillStyle = "rgba(255,60,60,.022)"; g.fillRect(0, 0, 1, 3);
-    g.fillStyle = "rgba(60,255,120,.018)"; g.fillRect(1, 0, 1, 3);
-    g.fillStyle = "rgba(70,90,255,.025)"; g.fillRect(2, 0, 1, 3);
-    crtPattern = ctx.createPattern(c, "repeat");
-  }
-  ctx.save();
-  ctx.globalCompositeOperation = "soft-light";
-  var gr = ctx.createLinearGradient(0, 0, 0, VH);
-  gr.addColorStop(0, "rgba(255,190,90,.55)");
+var crtOverlay = null;
+function buildCrtOverlay() {
+  /* The whole CRT finish (warm/cool grade + scanlines + aperture
+     grille) baked once at backing resolution. The old version ran a
+     soft-light blend + pattern fill over the full canvas every frame —
+     the single most expensive pass on a phone GPU. Source-over with
+     matched low alphas reads the same and costs one blit. */
+  var c = document.createElement("canvas");
+  c.width = canvas.width; c.height = canvas.height;
+  var g = c.getContext("2d"), W = c.width, H = c.height, tile = 4 * RS;
+  var gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, "rgba(255,170,60,.075)");
   gr.addColorStop(0.55, "rgba(128,128,128,0)");
-  gr.addColorStop(1, "rgba(40,60,180,.5)");
-  ctx.fillStyle = gr; ctx.fillRect(0, 0, VW, VH);
+  gr.addColorStop(1, "rgba(40,60,180,.075)");
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  g.fillStyle = "rgba(0,0,0,.11)";
+  for (var y = 3 * RS; y < H; y += tile) g.fillRect(0, y, W, RS);
+  var grille = ["rgba(255,60,60,.022)", "rgba(60,255,120,.018)", "rgba(70,90,255,.025)"];
+  for (var i = 0; i < 3; i++) {
+    g.fillStyle = grille[i];
+    for (var x = i * RS; x < W; x += tile) g.fillRect(x, 0, RS, H);
+  }
+  crtOverlay = c;
+}
+function drawCRT() {
+  if (PERF.tier >= 3) return; /* last-resort tier: skip the finish */
+  if (!crtOverlay || crtOverlay.width !== canvas.width || crtOverlay.height !== canvas.height)
+    buildCrtOverlay();
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(crtOverlay, 0, 0);
   ctx.restore();
-  ctx.fillStyle = crtPattern; ctx.fillRect(0, 0, VW, VH);
 }
 
 /* ================= Lower stage (revealed by a floor break) =================
@@ -7655,7 +7758,10 @@ var SPRITES = {};
 FIGHTERS.concat([TAG_ROBOT_DEF]).forEach(function (def) {
   var rec = { ready: false, full: null };
   var img = new Image();
-  img.onload = function () { rec.full = img; buildParts(rec, def); rec.ready = true; };
+  /* Parts are built lazily (ensureSpriteParts) for the fighters actually
+     on screen: building all 23 at load meant ~200 full-sprite canvases
+     (~130MB) before the title screen even settled. */
+  img.onload = function () { rec.full = img; rec.ready = true; };
   img.onerror = function () {
     if (!rec.retried) { rec.retried = true; img.src = SPRITE_DATA[def.id]; }
   };
@@ -7671,8 +7777,19 @@ function tintSprite(img, color) {
   g.drawImage(img, 0, 0);
   g.globalCompositeOperation = "source-in";
   g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+  /* cropped parts keep their crop offset through tinting */
+  c._ox = img._ox; c._oy = img._oy; c._sw = img._sw; c._sh = img._sh;
   img._tints[color] = c;
   return c;
+}
+/* Build a fighter's segmented parts on first use (match setup, select
+   portrait, tag partner...). One-time ~ms, never during a strike. */
+function ensureSpriteParts(def) {
+  var rec = SPRITES[def.id];
+  if (!rec || !rec.ready || rec.parts || rec._partsTried) return rec;
+  rec._partsTried = true;
+  buildParts(rec, def);
+  return rec;
 }
 function attackExt(f) {
   if (f.state !== "attack") return 0;
@@ -7687,14 +7804,64 @@ function attackExt(f) {
    SAME approved pixels, so limbs genuinely move (leg swing, kick raise,
    punch extension, head bob/lag, torso twist) without redrawing the design
    and without hard seams: overlaps + gradient feathers hide every joint. */
-function partCanvas(img, maskFn) {
+function partCanvas(img, maskFn, box) {
   var c = document.createElement("canvas");
   c.width = img.width; c.height = img.height;
   var g = c.getContext("2d");
   g.drawImage(img, 0, 0);
   g.globalCompositeOperation = "destination-in";
   maskFn(g, img.width, img.height);
-  return c;
+  if (!box) return c;
+  /* Crop to the part's real pixels. Every part used to be a full
+     sprite-size canvas, so each fighter (and each ghost) rasterized
+     8-9 mostly-transparent full-body images per frame. The crop keeps
+     its offset in the source sprite (_ox/_oy of _sw/_sh) and drawPart
+     lands it on exactly the same pixels — identical image, a fraction
+     of the fill rate and memory. */
+  var x0 = Math.max(0, Math.floor((box[0] - 0.02) * img.width));
+  var y0 = Math.max(0, Math.floor((box[1] - 0.02) * img.height));
+  var x1 = Math.min(img.width, Math.ceil((box[2] + 0.02) * img.width));
+  var y1 = Math.min(img.height, Math.ceil((box[3] + 0.02) * img.height));
+  var out = document.createElement("canvas");
+  out.width = Math.max(1, x1 - x0); out.height = Math.max(1, y1 - y0);
+  out.getContext("2d").drawImage(c, x0, y0, out.width, out.height, 0, 0, out.width, out.height);
+  out._ox = x0; out._oy = y0; out._sw = img.width; out._sh = img.height;
+  /* tighten to the exact alpha bounds inside the mask box */
+  try {
+    var tg = out.getContext("2d", { willReadFrequently: true });
+    var px = tg.getImageData(0, 0, out.width, out.height).data;
+    var minX = out.width, minY = out.height, maxX = -1, maxY = -1;
+    for (var yy = 0; yy < out.height; yy++) {
+      var row = yy * out.width * 4;
+      for (var xx = 0; xx < out.width; xx++) {
+        if (px[row + xx * 4 + 3] > 0) {
+          if (xx < minX) minX = xx;
+          if (xx > maxX) maxX = xx;
+          if (yy < minY) minY = yy;
+          if (yy > maxY) maxY = yy;
+        }
+      }
+    }
+    if (maxX >= 0 && (minX > 0 || minY > 0 || maxX < out.width - 1 || maxY < out.height - 1)) {
+      var tight = document.createElement("canvas");
+      tight.width = maxX - minX + 1; tight.height = maxY - minY + 1;
+      tight.getContext("2d").drawImage(out, minX, minY, tight.width, tight.height, 0, 0, tight.width, tight.height);
+      tight._ox = x0 + minX; tight._oy = y0 + minY;
+      tight._sw = img.width; tight._sh = img.height;
+      return tight;
+    }
+  } catch (e) { /* keep the mask-box crop */ }
+  return out;
+}
+/* Draw a (possibly cropped) sprite/part canvas at the full-sprite rect:
+   destination (-ax*W, -H, W, H) for the uncropped image. */
+function drawSpriteImg(g, canvas, W, H, ax) {
+  var sw = canvas._sw || canvas.width, sh = canvas._sh || canvas.height;
+  g.drawImage(canvas,
+    -ax * W + (canvas._ox || 0) / sw * W,
+    -H + (canvas._oy || 0) / sh * H,
+    canvas.width / sw * W,
+    canvas.height / sh * H);
 }
 function vBand(g, w, h, y0, y1, feather) {
   var gr = g.createLinearGradient(0, y0 * h, 0, y1 * h);
@@ -7878,16 +8045,18 @@ function buildParts(rec, def) {
                     : g.createLinearGradient((spr.ax + 0.012) * w, 0, (spr.ax - 0.012) * w, 0);
       gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "rgba(0,0,0,1)");
       g.fillStyle = gr; g.fillRect(left ? (spr.ax - 0.012) * w : 0, 0, w, h);
-    });
+    }, [left ? 0 : spr.ax - 0.012, y0, left ? spr.ax + 0.012 : 1, y1]);
   }
   function armPart(arm) {
+    var cx = arm.box[0] + arm.box[2] / 2, cy = arm.box[1] + arm.box[3] / 2;
     return partCanvas(img, function (g, w, h) {
-      ellipseMask(g, w, h, arm.box[0] + arm.box[2] / 2, arm.box[1] + arm.box[3] / 2,
-                  arm.box[2] * 0.52, arm.box[3] * 0.52);
-    });
+      ellipseMask(g, w, h, cx, cy, arm.box[2] * 0.52, arm.box[3] * 0.52);
+    }, [cx - arm.box[2] * 0.52, cy - arm.box[3] * 0.52,
+        cx + arm.box[2] * 0.52, cy + arm.box[3] * 0.52]);
   }
   rec.parts = {
-    head: partCanvas(img, function (g, w, h) { vBand(g, w, h, -0.02, headB + 0.015, 0.035); }),
+    head: partCanvas(img, function (g, w, h) { vBand(g, w, h, -0.02, headB + 0.015, 0.035); },
+      [0, -0.02, 1, headB + 0.015]),
     /* torso with both baked arms erased, so the arm parts can really swing */
     torso: (function () {
       var tc = partCanvas(img, function (g, w, h) {
@@ -7897,7 +8066,7 @@ function buildParts(rec, def) {
           ellipseMask(g, w, h, arm.box[0] + arm.box[2] / 2, arm.box[1] + arm.box[3] / 2,
                       arm.box[2] * 0.60, arm.box[3] * 0.60);
         });
-      });
+      }, [0, headB - 0.03, 1, waist + 0.015]);
       /* HOLE FIX: erasing the baked arms used to punch transparent holes
          through the belly/torso (Tom's belly bug). Fill every interior
          transparent run that has opaque body on BOTH sides in its row by
@@ -7937,13 +8106,15 @@ function buildParts(rec, def) {
     armF: armPart(A.armF),
     cloth: A.cloth ? partCanvas(img, function (g, w, h) {
       ellipseMask(g, w, h, A.cloth.c[0], A.cloth.c[1], A.cloth.rx * 0.86, A.cloth.ry * 0.86);
-    }) : null,
+    }, [A.cloth.c[0] - A.cloth.rx * 0.86, A.cloth.c[1] - A.cloth.ry * 0.86,
+        A.cloth.c[0] + A.cloth.rx * 0.86, A.cloth.c[1] + A.cloth.ry * 0.86]) : null,
     fist: partCanvas(img, function (g, w, h) {
       var fx = spr.fist[0] * w, fy = spr.fist[1] * h, r = 0.115 * w;
       var gr = g.createRadialGradient(fx, fy, r * 0.55, fx, fy, r);
       gr.addColorStop(0, "rgba(0,0,0,1)"); gr.addColorStop(1, "rgba(0,0,0,0)");
       g.fillStyle = gr; g.beginPath(); g.arc(fx, fy, r, 0, Math.PI * 2); g.fill();
-    })
+    }, [spr.fist[0] - 0.115, spr.fist[1] - 0.115 * img.width / img.height,
+        spr.fist[0] + 0.115, spr.fist[1] + 0.115 * img.width / img.height])
   };
 }
 function drawPart(g, canvas, W, H, ax, pivFx, pivFy, rot, dx, dy, sy2, sx2) {
@@ -7953,7 +8124,7 @@ function drawPart(g, canvas, W, H, ax, pivFx, pivFy, rot, dx, dy, sy2, sx2) {
   if (rot) g.rotate(rot);
   if ((sy2 && sy2 !== 1) || (sx2 && sx2 !== 1)) g.scale(sx2 || 1, sy2 || 1);
   g.translate(-px, -py);
-  g.drawImage(canvas, -ax * W, -H, W, H);
+  drawSpriteImg(g, canvas, W, H, ax);
   g.restore();
 }
 /* ---- animated eyes/brows over the sprite's own face ----
@@ -8060,7 +8231,7 @@ function drawFace(g, def, W, H, ax, headP, expr, ph, lookX, lookY, blinkAmt) {
 }
 function drawSpriteFighter(g, def, pose, f, opts) {
   opts = opts || {};
-  var rec = SPRITES[def.id];
+  var rec = ensureSpriteParts(def);
   if (!rec || !rec.ready) return false;
   var spr = def.spr, st = f.state, ph = f.animT;
   var H = spr.h * 1.16 * (opts.scale || 1), W = H * rec.full.width / rec.full.height; /* oversized arcade sprites */
@@ -8809,7 +8980,7 @@ function drawSpriteFighter(g, def, pose, f, opts) {
       g.save();
       g.translate(fiX, fiY); g.scale(P.fistScale, P.fistScale);
       g.translate(-(spr.fist[0] - spr.ax) * W, (1 - spr.fist[1]) * H);
-      g.drawImage(src(parts.fist), -spr.ax * W, -H, W, H);
+      drawSpriteImg(g, src(parts.fist), W, H, spr.ax);
       g.restore();
     }
   }
@@ -9550,14 +9721,14 @@ function updateGimHud() {
   [["player", player], ["cpu", cpu]].forEach(function (pair) {
     var st = gimHudState(pair[1]);
     var row = $("gim-" + pair[0]); if (!row) return;
-    row.className = "gim-row" + (st.ready ? " ready" : "");
-    row.title = st.label;
+    hudSetCls(row, "gim-row" + (st.ready ? " ready" : ""));
+    if (row._hudTitle !== st.label) { row._hudTitle = st.label; row.title = st.label; }
     var ic = $("gimicon-" + pair[0]);
-    if (ic.textContent !== st.icon) ic.textContent = st.icon;
-    ic.style.color = st.color;
+    hudSetTxt(ic, st.icon);
+    hudSetStyle(ic, "color", st.color);
     var fill = $("gimfill-" + pair[0]);
-    fill.style.width = st.pct + "%";
-    fill.style.background = st.color;
+    hudSetW(fill, st.pct);
+    hudSetStyle(fill, "background", st.color);
   });
 }
 
@@ -9666,6 +9837,7 @@ function wallBreakReady(f) {
   return side;
 }
 function setupFighters(pIdx, cIdx) {
+  ensureSpriteParts(FIGHTERS[pIdx]); ensureSpriteParts(FIGHTERS[cIdx]);
   var pw = player ? player.wins : 0, cw = cpu ? cpu.wins : 0;
   player = makeFighter(FIGHTERS[pIdx], true);
   cpu = makeFighter(FIGHTERS[cIdx], false);
@@ -9699,6 +9871,7 @@ function makeTagTeam(idxs, starter) {
   };
 }
 function setupTagTeams(pIdxs, cIdxs, starters) {
+  pIdxs.concat(cIdxs).forEach(function (i) { ensureSpriteParts(FIGHTERS[i]); });
   game.teams = [makeTagTeam(pIdxs, starters && starters[0]),
                 makeTagTeam(cIdxs, starters && starters[1])];
   game.tagKO = null;
@@ -9886,8 +10059,8 @@ function resetPositions() {
    lower particle ceiling so cutscene barrages stay at full frame rate.
    Visual-only state, so different caps per device never affect the sim. */
 function fxParticleCap() {
-  var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
-  var base = (coarse || window.innerWidth < 900) ? 240 : 420;
+  var base = (PERF.coarse || window.innerWidth < 900) ? 190 : 420;
+  base = Math.round(base * PERF.particleScale());
   /* online, sim + rollback already spend the frame budget: fewer
      particles means fewer GC spikes and steadier frame pacing */
   return (typeof game !== "undefined" && game.online) ? Math.round(base * 0.6) : base;
@@ -10020,10 +10193,29 @@ function addGhost(f) {
     throwN: f.throwN, throwKind: f.throwKind, throwConnected: f.throwConnected, throwRot: f.throwRot, throwSlammed: f.throwSlammed, moveDir: f.moveDir, y0: f.y,
     life: 0.22, maxLife: 0.22, color: f.def.accent
   });
-  if (ghosts.length > 14) ghosts.shift();
+  if (ghosts.length > PERF.ghostCap()) ghosts.shift();
 }
 
 /* ================= HUD ================= */
+/* Write-only-on-change helpers: updateBars runs every sim step, and
+   unconditional style/class/text writes force style recalc + repaint
+   of the HUD layers every frame on a phone, even when nothing moved. */
+function hudSetW(el, pct) {
+  if (!el) return;
+  var v = Math.round(pct * 10) / 10;
+  if (el._hudW !== v) { el._hudW = v; el.style.width = v + "%"; }
+}
+function hudSetCls(el, cls) {
+  if (el && el._hudCls !== cls) { el._hudCls = cls; el.className = cls; }
+}
+function hudSetTxt(el, t) {
+  if (el && el._hudTxt !== t) { el._hudTxt = t; el.textContent = t; }
+}
+function hudSetStyle(el, prop, v) {
+  if (!el) return;
+  el._hudSt = el._hudSt || {};
+  if (el._hudSt[prop] !== v) { el._hudSt[prop] = v; el.style[prop] = v; }
+}
 var _hudNamesKey = "";
 function syncHudNames() {
   if (!player || !cpu) return;
@@ -10061,21 +10253,23 @@ function syncHudNames() {
     });
   }
 }
+var _tag2v2On = null;
 function updateTagHud() {
-  document.body.classList.toggle("tag2v2", !!game.tagMode);
+  var t2 = !!game.tagMode;
+  if (_tag2v2On !== t2) { _tag2v2On = t2; document.body.classList.toggle("tag2v2", t2); }
   if (!game.tagMode || !game.teams) return;
   [0, 1].forEach(function (side) {
     var t = game.teams[side], bench = tagBenchMember(side), key = side === 0 ? "player" : "cpu";
     var row = $("bench-" + key); if (!row || !bench) return;
     var pct = clamp(bench.hp / bench.maxHp * 100, 0, 100);
     var fill = $("benchhp-" + key);
-    fill.style.width = pct + "%";
-    fill.className = "bench-fill" + (pct <= 30 ? " low" : "");
+    hudSetW(fill, pct);
+    hudSetCls(fill, "bench-fill" + (pct <= 30 ? " low" : ""));
     var dead = bench.dead || bench.hp <= 0;
-    row.className = "bench-row" + (dead ? " dead" : t.swapCd > 0 ? " cd" : "");
-    $("benchstatus-" + key).textContent = dead ? "נפל · אין החלפה"
+    hudSetCls(row, "bench-row" + (dead ? " dead" : t.swapCd > 0 ? " cd" : ""));
+    hudSetTxt($("benchstatus-" + key), dead ? "נפל · אין החלפה"
       : t.swapCd > 0 ? "החלפה בעוד " + t.swapCd.toFixed(1)
-      : "מוכן להחלפה";
+      : "מוכן להחלפה");
   });
   updateBenchHud();
   var btn = $("btn-swap"), lf = localFighter();
@@ -10111,27 +10305,29 @@ function updatePips() {
 function setBar(f, hpEl, ghostEl, ultEl, wrapEl, guardEl, labelEl) {
   var pct = clamp(f.hp / f.maxHp * 100, 0, 100);
   var gpct = clamp(f.ghostHp / f.maxHp * 100, 0, 100);
-  hpEl.style.width = pct + "%";
-  ghostEl.style.width = gpct + "%";
-  hpEl.className = "bar-fill" + (pct <= 30 ? " low" : "");
+  hudSetW(hpEl, pct);
+  hudSetW(ghostEl, gpct);
+  hudSetCls(hpEl, "bar-fill" + (pct <= 30 ? " low" : ""));
   /* ultimate slot fills as HP falls toward the 30% unlock line */
   var ready = ultReady(f);
   var used = !game.training && f.ultUsed;
   var fill = ready ? 100 : used ? 0
     : clamp((1 - f.hp / f.maxHp) / (1 - ULT_HP_FRAC) * 100, 0, 100);
-  ultEl.style.width = fill + "%";
-  wrapEl.className = "ult-wrap" + (ready ? " ready" : used ? " used" : "");
+  hudSetW(ultEl, fill);
+  hudSetCls(wrapEl, "ult-wrap" + (ready ? " ready" : used ? " used" : ""));
   if (labelEl) {
-    labelEl.className = "ult-label" + (ready ? " ready" : used ? " used" : "");
-    labelEl.textContent = ready ? "★ מוכן!" : "";
+    hudSetCls(labelEl, "ult-label" + (ready ? " ready" : used ? " used" : ""));
+    hudSetTxt(labelEl, ready ? "★ מוכן!" : "");
   }
   if (guardEl) {
-    guardEl.style.width = clamp(f.guardHp, 0, 100) + "%";
-    guardEl.className = "guard-fill" + (f.guardHp < 32 ? " low" : "");
+    hudSetW(guardEl, clamp(f.guardHp, 0, 100));
+    hudSetCls(guardEl, "guard-fill" + (f.guardHp < 32 ? " low" : ""));
   }
 }
+var _ultCineOn = null;
 function updateBars() {
-  document.body.classList.toggle("ult-cine", !!game.ult);
+  var uc = !!game.ult;
+  if (_ultCineOn !== uc) { _ultCineOn = uc; document.body.classList.toggle("ult-cine", uc); }
   if (netSilent || !player || !cpu) return;
   setBar(player, $("hp-player"), $("ghost-player"), $("ult-player"), $("ultwrap-player"), $("guard-player"), $("ultlabel-player"));
   setBar(cpu, $("hp-cpu"), $("ghost-cpu"), $("ult-cpu"), $("ultwrap-cpu"), $("guard-cpu"), $("ultlabel-cpu"));
@@ -13790,7 +13986,7 @@ function drawFighter(f) {
              { x: ax + 3.4 * s, y: sy - 4 * s }], i % 2 ? "#ffd34d" : ultOf(f).c1);
     }
     ctx.globalAlpha = 1;
-    if (Math.random() < (REDUCED ? 0.12 : 0.45)) spawnParticles(f.x + rand(-0.45, 0.45), f.y + rand(0, 0.3), "#ffd34d", 1, 0.6, 2.6, 0.45, 2.8, -3);
+    if (Math.random() < (REDUCED ? 0.12 : PERF.coarse ? 0.25 : 0.45)) spawnParticles(f.x + rand(-0.45, 0.45), f.y + rand(0, 0.3), "#ffd34d", 1, 0.6, 2.6, 0.45, 2.8, -3);
   }
   if (f.hp > 0 && game.mode === "fight" && f.gim && (f.gim.on > 0 || f.gim.v >= 99)) {
     var gst = gimHudState(f);
@@ -15641,7 +15837,7 @@ function simStep(rawDt) {
     var tEl = $("timer");
     var tShow = game.training ? "∞" : Math.ceil(game.timer);
     if (tEl.textContent !== String(tShow)) tEl.textContent = tShow;
-    tEl.className = game.timer <= 10 ? "urgent" : "";
+    hudSetCls(tEl, game.timer <= 10 ? "urgent" : "");
     /* teach the moment: rival launched inside the zone = jump + down+1 */
     var hintMe = localFighter(), hintOpp = opponentOf(hintMe);
     if (!game.floorBroken && game.floorLevel === 0 && hintOpp.state === "launched" &&
@@ -15704,7 +15900,18 @@ function frame(now) {
   lastNow = now;
   try { pollGamepad(); } catch (e) { /* a pad hiccup must never freeze the game */ } /* before the pause gate: the pad must be able to unpause */
   updateMusic(rawDt); /* before the pause gate too: pausing silences the track */
-  if (game.paused || game.portraitPaused || game.localPaused) { render(); return; }
+  /* Behind the opaque title poster the canvas is invisible: rendering
+     the attract fight there only steals the poster's own animation
+     budget. The leaving transition reveals the menu, so it renders. */
+  var titleEl = $("title-overlay");
+  if (titleEl && !titleEl.hidden && !titleEl.classList.contains("leaving")) return;
+  if (game.paused || game.portraitPaused || game.localPaused) {
+    /* frozen frame under the pause/rotate overlay: draw it once */
+    if (!perfPausedRendered) { render(); perfPausedRendered = true; }
+    return;
+  }
+  perfPausedRendered = false;
+  perfGovernor(realDt);
   if (game.online && net.inMatch && (game.mode === "intro" || game.mode === "fight" || game.mode === "roundEnd" || game.mode === "matchEnd")) {
     bgTime += rawDt;
     netTick(realDt); /* sim clock tracks wall time even if render fps dips */
@@ -15725,7 +15932,7 @@ function frame(now) {
   if (game.flash > 0) game.flash -= rawDt * 2.4;
 
   /* ambient life: drifting motes / embers / snow sparkle in every arena */
-  if (Math.random() < rawDt * (REDUCED ? 2 : 7)) {
+  if (Math.random() < rawDt * (REDUCED ? 2 : PERF.coarse ? 4.5 : 7) * PERF.particleScale()) {
     var ambCols = [["#22d3ee", "#ff2e88", "#ffd98a"], ["#ffb52e", "#ff7a3c", "#ffd9a0"], ["#a5f3fc", "#ffffff", "#7dd3fc"], ["#7de3fc", "#ffd34d", "#ffffff"], ["#ff7a1a", "#ffb52e", "#ff5e3a"], ["#38bdf8", "#ffffff", "#ff4d6d"], ["#ffb52e", "#ff4d6d", "#ffd98a"], ["#ffffff", "#ffd34d", "#b7f0c8"],
     ["#22d3ee", "#52ffaa", "#a5f3fc"], ["#b7e26b", "#eaff8a", "#a5f3fc"], ["#ffb52e", "#ffd98a", "#a5e3fc"],
     ["#ffd34d", "#ffffff", "#22d3ee"]][game.arena] || ["#ffffff", "#ffd34d", "#7dd3fc"];
@@ -16971,9 +17178,15 @@ function drawPlatePortrait(canvasEl, def) {
     g.drawImage(img, sx, 0, cropW, cropH, 4, 4, 136, 144);
   }
 }
-function drawPortrait(canvasEl, def, animT) {
-  var g = canvasEl.getContext("2d");
-  if (canvasEl.height !== 316) { canvasEl.width = 300; canvasEl.height = 316; } /* default canvas is 300x150 */
+var portraitBackdropCache = {};
+function portraitBackdrop(def) {
+  /* Static per-accent backdrop, baked once: redrawing bands + speedlines
+     + halftone arcs + sunburst for every portrait tick was pure waste. */
+  var hit = portraitBackdropCache[def.accent];
+  if (hit) return hit;
+  var c = document.createElement("canvas");
+  c.width = 300; c.height = 316;
+  var g = c.getContext("2d");
   g.setTransform(2, 0, 0, 2, 0, 0);
   g.imageSmoothingEnabled = false;
   /* 90s-anime portrait backdrop: stepped bands, accent sunburst, diagonal
@@ -17013,6 +17226,20 @@ function drawPortrait(canvasEl, def, animT) {
   g.globalAlpha = 0.45; g.fillStyle = "#05070f";
   g.beginPath(); g.ellipse(75, 145, 40, 4, 0, 0, Math.PI * 2); g.fill();
   g.globalAlpha = 1;
+  portraitBackdropCache[def.accent] = c;
+  return c;
+}
+function drawPortrait(canvasEl, def, animT, lite) {
+  /* lite (grid cards): whole-sprite idle bob until this fighter's parts
+     exist — building segmented parts for all 22 just to browse the grid
+     spiked the select screen on phones. Selected/VS portraits and the
+     fight build the real parts. */
+  var g = canvasEl.getContext("2d");
+  if (canvasEl.height !== 316) { canvasEl.width = 300; canvasEl.height = 316; } /* default canvas is 300x150 */
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(portraitBackdrop(def), 0, 0);
+  g.setTransform(2, 0, 0, 2, 0, 0);
   if (!canvasEl._fake || canvasEl._fakeDef !== def.id) {
     canvasEl._fake = makeFighter(def, true); canvasEl._fake.x = 0; canvasEl._fake.facing = 1; canvasEl._fakeDef = def.id;
   }
@@ -17021,7 +17248,12 @@ function drawPortrait(canvasEl, def, animT) {
   fake.vx = 0; fake.crouchAmt = 0; fake.facing = 1;
   var pose = computePose(fake, 0);
   g.save();
-  if (SPRITES[def.id] && SPRITES[def.id].ready) {
+  if (SPRITES[def.id] && SPRITES[def.id].ready && lite && !SPRITES[def.id].parts) {
+    var bob = Math.sin(fake.animT * 3.1), img0 = SPRITES[def.id].full;
+    var H0 = def.spr.h * 1.16 * 0.9, W0 = H0 * img0.width / img0.height;
+    g.translate(75, 143); g.scale(1.3 * (1 - bob * 0.012), 1.3 * (1 + bob * 0.016));
+    g.drawImage(img0, -def.spr.ax * W0, -H0, W0, H0);
+  } else if (SPRITES[def.id] && SPRITES[def.id].ready) {
     /* the actual lineup sprite, whole and sharp, idle-animated */
     if (def.tag && SPRITES.tagrobot && SPRITES.tagrobot.ready) {
       g.save();
@@ -17054,7 +17286,8 @@ FIGHTERS.forEach(function (def, idx) {
   fighterRow.appendChild(card);
   var pc = card.querySelector("canvas.portrait");
   portraitCanvases.push({ el: pc, def: def, idx: idx });
-  drawPortrait(pc, def, 1.1 + idx * 0.7);
+  /* first paint happens on the select screen's staggered tick — drawing
+     all 22 here (sprites not even decoded yet) only delayed the title */
 });
 /* random tile at the end of the grid */
 var randomTile = document.createElement("button");
@@ -17270,14 +17503,28 @@ function randomPick(forcedSlot) {
   tick();
 }
 $("btn-random").addEventListener("click", function () { randomPick(); });
+/* Portrait animation budget: this used to redraw all 22 grid portraits
+   every 90ms on EVERY menu screen (the grid is hidden on main/vs/diff,
+   but the canvases still rasterized) — that alone could halve the
+   menu frame rate on a phone. Now: nothing off the select screen, the
+   two big VS portraits every tick, and the grid staggered a few cards
+   per tick so every fighter still idles, just at a gentler rate. */
+var portraitTickIdx = 0, portraitTickFlip = false;
 setInterval(function () {
-  if ($("menu-overlay").hidden) return;
+  if ($("menu-overlay").hidden || game.menuScreen !== "select") return;
   var now = performance.now() / 1000;
-  portraitCanvases.forEach(function (pc) { drawPortrait(pc.el, pc.def, now + pc.idx * 0.7); });
-  if (game.menuScreen === "select" && !rouletteTimer) {
-    drawPortrait($("vs-left-canvas"), FIGHTERS[vsStageState.left], now);
-    drawPortrait($("vs-right-canvas"), FIGHTERS[vsStageState.right], now + 1.7);
+  portraitTickFlip = !portraitTickFlip;
+  if (!rouletteTimer) {
+    /* big VS portraits alternate ticks (~5.5fps each, stepped idle) */
+    if (portraitTickFlip) drawPortrait($("vs-left-canvas"), FIGHTERS[vsStageState.left], now);
+    else drawPortrait($("vs-right-canvas"), FIGHTERS[vsStageState.right], now + 1.7);
   }
+  var n = portraitCanvases.length;
+  for (var k = 0; k < 2 && k < n; k++) {
+    var pc = portraitCanvases[(portraitTickIdx + k) % n];
+    drawPortrait(pc.el, pc.def, now + pc.idx * 0.7, true);
+  }
+  portraitTickIdx = (portraitTickIdx + 2) % Math.max(1, n);
 }, 90);
 function drawArenaPreview(canvasEl, T) {
   canvasEl.width = 180; canvasEl.height = 64;
@@ -20191,7 +20438,14 @@ window.__arena = {
   netActiveSlots: netActiveSlots, netSlotIsActive: netSlotIsActive,
   maybeStartOnline: maybeStartOnline, netBuildPacket: netBuildPacket,
   netCaptureSnapshot: netCaptureSnapshot, netRestoreSnapshot: netRestoreSnapshot,
-  get projectiles() { return projectiles; }
+  get projectiles() { return projectiles; },
+  perf: function () {
+    return { coarse: PERF.coarse, tier: PERF.tier, rs: RS, rsCap: PERF.rsCap(),
+             emaMs: Math.round(PERF.emaMs * 10) / 10,
+             canvas: canvas.width + "x" + canvas.height,
+             particleCap: fxParticleCap(), ghostCap: PERF.ghostCap() };
+  },
+  ensureSpriteParts: ensureSpriteParts, SPRITES: SPRITES
 };
 })();
 </script>
