@@ -2140,19 +2140,93 @@ function moveWeight(mv, moveId) {
   if (mv.dmg >= 8.5) return 0.55;
   return 0.3;
 }
-/* Attack extension curve: hold the coil (anticipation reads), then snap
-   late and fast into the strike, hold the strike pose a beat, and recoil
-   with a small overshoot before settling back to guard. Pose-only. */
-function attackCurve(pp, hitP) {
-  if (pp < hitP) {
-    var wp = pp / Math.max(0.05, hitP);
-    return wp < 0.62 ? -0.46 * easeOut(wp / 0.62)
-                     : lerp(-0.46, 1, Math.pow((wp - 0.62) / 0.38, 2.2));
+/* Attack extension, keyframed frame-by-frame from the combo video +
+   trailer (Ehona jab 1.90s, cross 2.57s, d2 launcher 2.73-3.97s,
+   rising kick 5.40s, axe chop 15.20s, floor smash 7.60s):
+   every move COILS and HOLDS the coil, SNAPS to full extension in the
+   last frames before contact (overshoot > 1), HOLDS the strike pose
+   while the impact reads, then recoils past guard and settles.
+   Tracks are [phase, ext] keys; windup phase 0..1 = start..hitAt,
+   recovery phase 0..1 = hitAt..end. Pose-only: no sim numbers move. */
+var ATK_TRACKS = {
+  /* straight punch: short cock-back, snap, long extended hold (1.90-2.40s) */
+  punch: { w: [[0,0],[.45,-.34],[.78,-.30],[1,1.10]],
+           r: [[0,1.10],[.16,1.0],[.42,.96],[.75,.35],[1,-.10]] },
+  /* launcher uppercut: deep crouch coil held, explode up, fist held
+     overhead through half the recovery (2.73s coil -> 3.97s still up) */
+  upper: { w: [[0,0],[.42,-.52],[.80,-.52],[1,1.12]],
+           r: [[0,1.12],[.30,1.05],[.55,.92],[.85,.40],[1,-.06]] },
+  /* kick: chamber (knee up) held, snap out, hold extended, rechamber */
+  kick:  { w: [[0,0],[.52,-.48],[.82,-.44],[1,1.10]],
+           r: [[0,1.10],[.22,1.0],[.45,.90],[.80,.30],[1,-.08]] },
+  /* overhead chop / hammer / floor smash: raise high, hold, chop down,
+     hold folded at the bottom (15.20s axe, 7.60s smash) */
+  chop:  { w: [[0,0],[.58,-.55],[.85,-.55],[1,1.12]],
+           r: [[0,1.12],[.35,1.02],[.70,.55],[1,-.05]] },
+  /* sweep / slide: sink low, extend along the floor, hold, drag back */
+  low:   { w: [[0,0],[.52,-.40],[.84,-.36],[1,1.08]],
+           r: [[0,1.08],[.30,1.0],[.62,.68],[1,-.08]] },
+  /* cast / fan / throw-object: smooth gather, release, follow-through */
+  cast:  { w: [[0,0],[.68,-.42],[1,1.05]],
+           r: [[0,1.05],[.40,.94],[1,-.05]] }
+};
+function atkTrackOf(anim) {
+  if (anim === "upper" || anim === "dragon" || anim === "risingJab" ||
+      anim === "crouchUpper" || anim === "upperStretch") return ATK_TRACKS.upper;
+  if (anim === "hammer" || anim === "axeKick" || anim === "floorSmash" ||
+      anim === "hammerFist" || anim === "stamp") return ATK_TRACKS.chop;
+  if (anim === "sweep" || anim === "slideKick" || anim === "kickLow" ||
+      anim === "checkKick" || anim === "slidePalm" || anim === "lowJab") return ATK_TRACKS.low;
+  if (anim === "kickMid" || anim === "kickHeavy" || anim === "kickHigh" ||
+      anim === "spinKick" || anim === "backKick" || anim === "flyingKick" ||
+      anim === "knee" || anim === "flyingKnee" || anim === "moonKick" ||
+      anim === "stretchKick") return ATK_TRACKS.kick;
+  if (anim === "cardFan" || anim === "moonFan" || anim === "moonCast" ||
+      anim === "coil" || anim === "slingshot" || anim === "bounceBall" ||
+      anim === "parachute" || anim === "cardThrow" || anim === "speech" ||
+      anim === "podium") return ATK_TRACKS.cast;
+  return ATK_TRACKS.punch;
+}
+/* Slash crescent identity from the video: rising kicks/launcher sweep a
+   pink/cyan arc UP (5.40s, 3.47s), chops carve DOWN (15.20s), straight
+   punches leave horizontal speed lines (6.23s), lows skim the floor.
+   Signature moves keep their own color. */
+function slashFor(A, m, x, y, ext) {
+  var kind = "thrust", color = "#ffffff", r = 21;
+  if (A === "upper" || A === "dragon" || A === "risingJab" || A === "crouchUpper" || A === "upperStretch") {
+    kind = "rise"; color = "#67e8f9"; r = 27;
+  } else if (A === "kickMid" || A === "kickHigh" || A === "spinKick" || A === "backKick" ||
+             A === "flyingKick" || A === "knee" || A === "flyingKnee" || A === "moonKick" || A === "stretchKick") {
+    kind = "rise"; color = "#ff5da2"; r = 31;
+  } else if (A === "hammer" || A === "axeKick" || A === "floorSmash" || A === "hammerFist" || A === "stamp") {
+    kind = "chop"; color = "#67e8f9"; r = A === "floorSmash" ? 35 : 30;
+  } else if (A === "sweep" || A === "slideKick" || A === "kickLow" || A === "checkKick" ||
+             A === "lowJab" || A === "slidePalm") {
+    kind = "low"; color = "#fda4af"; r = 28;
+  } else if (A === "hook" || A === "elbow") {
+    kind = "hook"; color = "#fde68a"; r = 23;
   }
-  var rp = (pp - hitP) / Math.max(0.05, 1 - hitP);
-  if (rp < 0.22) return 1;
-  var q = (rp - 0.22) / 0.78;
-  return lerp(1, -0.13, easeInOut(q)) - Math.sin(q * Math.PI) * 0.10;
+  if (m && m.sig) color = m.sig.c;
+  return { x: x, y: y, r: r, a: clamp((ext - 0.32) / 0.68, 0, 1), kind: kind, color: color };
+}
+function atkKeys(keys, u, snapLast) {
+  for (var i = 1; i < keys.length; i++) {
+    if (u <= keys[i][0] || i === keys.length - 1) {
+      var a = keys[i - 1], b = keys[i];
+      var t = clamp((u - a[0]) / Math.max(0.0001, b[0] - a[0]), 0, 1);
+      /* the snap segment stays coiled then fires in the final frames;
+         every other segment eases smooth (holds read as held poses) */
+      t = (snapLast && i === keys.length - 1) ? Math.pow(t, 3.0)
+        : t * t * (3 - 2 * t);
+      return lerp(a[1], b[1], t);
+    }
+  }
+  return keys[keys.length - 1][1];
+}
+function attackCurve(pp, hitP, anim) {
+  var tr = atkTrackOf(anim || "");
+  if (pp < hitP) return atkKeys(tr.w, pp / Math.max(0.05, hitP), true);
+  return atkKeys(tr.r, (pp - hitP) / Math.max(0.05, 1 - hitP), false);
 }
 /* deterministic pseudo-random for scenery */
 function srand(seed) { var x = Math.sin(seed * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
@@ -7372,7 +7446,8 @@ function computePose(f, t) {
     twist = Math.sin(f.runPhase) * 0.85 * speedRatio * SG.armSwing;
     headTilt = Math.sin(f.runPhase * 2 + 0.7) * 1.3 * (SG.headAmp / 1.8);
   } else if (st === "dash") {
-    lean = 16 * f.dashDirRel; bob = 3; squashY = 0.93; squashX = 1.08; headTilt = -2 * f.dashDirRel;
+    /* video dash: body pitched low over the front leg, head down */
+    lean = 19 * f.dashDirRel; bob = 4; squashY = 0.94; squashX = 1.05; headTilt = -3 * f.dashDirRel;
   } else if (st === "air" || st === "launched") {
     if (st === "launched") expr = f.backSlamT > 0.3 ? "hurt" : "dizzy"; /* airborne stun reads on the face */
     if (st === "air" && f.recoverT > 0) expr = "angry"; /* determined flip out */
@@ -7432,13 +7507,34 @@ function computePose(f, t) {
     lean -= (1.5 + 4.5 * wgtP) * coilQ;
     bob += (2 + 6 * wgtP) * coilQ;
     var strikeQ = easeOut(strike) * (1 - recQ * 0.85);
+    var animFam = mv.anim || "";
     if (mv.kind === "launcher" || mv.role === "launcher") {
-      squashY *= 1 + 0.15 * strikeQ; squashX *= 1 - 0.06 * strikeQ;
-      bob -= 9 * strikeQ; lean -= 2 * strikeQ;
+      /* video d2: sink into a deep crouch coil twisted back (2.73-3.13s),
+         then explode tall, back arched, fist overhead (3.47s) */
+      squashY *= 1 - 0.05 * coilQ; bob += 4 * coilQ; lean -= 6 * coilQ;
+      twist += 0.9 * coilQ;
+      squashY *= 1 + 0.20 * strikeQ; squashX *= 1 - 0.07 * strikeQ;
+      bob -= 13 * strikeQ; lean -= 5 * strikeQ;
     } else if (mv.kind === "ender" || mv.kind === "sweep" || f.moveId === "smash") {
       squashX *= 1 + 0.07 * strikeQ; squashY *= 1 - 0.04 * strikeQ;
     } else if (wgtP >= 0.55) {
       squashX *= 1 + 0.05 * strikeQ;
+    }
+    if (animFam === "jab" || animFam === "cross" || animFam === "stepJab" ||
+        animFam === "leapJab" || animFam === "superman" || animFam === "hook") {
+      /* straight punch: whole torso drives behind the fist (1.90s) */
+      lean += 3.5 * strikeQ; bob += 1.5 * strikeQ;
+      squashX *= 1 + 0.05 * strikeQ; squashY *= 1 - 0.03 * strikeQ;
+    } else if (animFam === "hammer" || animFam === "axeKick" || animFam === "hammerFist") {
+      /* overhead chop: rise tall on the raise, fold double on the chop */
+      bob -= 6 * coilQ; squashY *= 1 + 0.07 * coilQ; lean -= 5 * coilQ;
+      lean += 10 * strikeQ; bob += 6 * strikeQ; headTilt += 5 * strikeQ;
+    } else if (animFam === "kickHigh" || animFam === "flyingKick" ||
+               animFam === "spinKick" || animFam === "backKick") {
+      /* high kick: torso arches away from the leg (trailer 4s/6s) */
+      lean -= 8 * strikeQ; bob -= 4 * strikeQ; headTilt -= 3 * strikeQ;
+    } else if (animFam === "knee" || animFam === "flyingKnee") {
+      lean += 5 * strikeQ; bob -= 5 * strikeQ;
     }
     if (def.id === "ehona") bob += Math.sin(p * Math.PI * 2) * 2.4;
     else if (def.id === "nora") headTilt += Math.sin(p * Math.PI) * 2.4;
@@ -7454,9 +7550,9 @@ function computePose(f, t) {
     }
   } else if (st === "hurt" || st === "blockstun" || st === "wallstun") {
     var hp2 = clamp(f.stateT / Math.max(0.12, f.stunDur), 0, 1);
-    lean = -15 * (1 - hp2) * (st === "blockstun" ? 0.45 : 1);
-    bob = 2.5 * (1 - hp2);
-    headTilt = -8 * (1 - hp2) * (st === "blockstun" ? 0.4 : 1); /* head snaps back on impact */
+    lean = -19 * (1 - hp2) * (st === "blockstun" ? 0.45 : 1);
+    bob = 3 * (1 - hp2);
+    headTilt = -11 * (1 - hp2) * (st === "blockstun" ? 0.4 : 1); /* head snaps back on impact (2.07s) */
     expr = st === "hurt" ? "hurt" : "block";
     squashY = 1 - 0.06 * (1 - hp2);
     squashX = 1 + 0.05 * (1 - hp2);
@@ -7523,8 +7619,8 @@ function computePose(f, t) {
     var lF = legPt(gF, hipF), lB = legPt(gB, hipB);
     footF = lF.foot; kneeF = lF.knee; footB = lB.foot; kneeB = lB.knee;
   } else if (st === "dash") {
-    footF = pt(16 * f.dashDirRel, -3); footB = pt(-18 * f.dashDirRel, -6);
-    kneeF = pt(8 * f.dashDirRel, -17); kneeB = pt(-9 * f.dashDirRel, -20);
+    footF = pt(20 * f.dashDirRel, -2); footB = pt(-24 * f.dashDirRel, -9);
+    kneeF = pt(12 * f.dashDirRel, -18); kneeB = pt(-13 * f.dashDirRel, -19);
   } else if (st === "air") {
     if (f.vy > 1.5) { /* rising: front knee up, back leg trailing */
       footF = pt(9, -13); kneeF = pt(14, -24);
@@ -7568,10 +7664,11 @@ function computePose(f, t) {
     elbowF = pt(chest.x + 12 - sw * 0.5, chest.y + 17);
     elbowB = pt(chest.x - 16 + sw * 0.5, chest.y + 17);
   } else if (st === "dash") {
-    handF = pt(chest.x + 20 * f.dashDirRel, chest.y + 6);
-    handB = pt(chest.x - 16 * f.dashDirRel, chest.y + 2);
-    elbowF = pt(chest.x + 10 * f.dashDirRel, chest.y + 14);
-    elbowB = pt(chest.x - 9 * f.dashDirRel, chest.y + 13);
+    /* both arms trail behind the dash, fists low (1.57s) */
+    handF = pt(chest.x - 15 * f.dashDirRel, chest.y + 11);
+    handB = pt(chest.x - 23 * f.dashDirRel, chest.y + 5);
+    elbowF = pt(chest.x - 7 * f.dashDirRel, chest.y + 16);
+    elbowB = pt(chest.x - 13 * f.dashDirRel, chest.y + 14);
   } else if (st === "air") {
     var windmill = Math.sin(ph * 12) * 5;
     handF = pt(chest.x + 27, chest.y - 10 + windmill);
@@ -7638,23 +7735,29 @@ function computePose(f, t) {
   if (st === "attack") {
     var m = getMove(f, f.moveId), pp = clamp(f.stateT / m.dur, 0, 1);
     var hitP = m.hitAt / m.dur;
-    var ext = attackCurve(pp, hitP);
+    var ext = attackCurve(pp, hitP, m.anim);
     var A = m.anim || "jab";
     /* strike targets per animation: [windX,windY, strikeX,strikeY] relative to chest (arms) or feet-origin (legs) */
+    /* strike targets read off the video frames: punch fully straight at
+       face height (1.90s), launcher fist directly overhead (3.47s),
+       chop fist cocked behind the head then buried low (7.60s) */
     var ARM = {
-      jab:[2,8, 34,-4], stepJab:[0,9, 37,-3], cross:[-4,7, 35,-2], elbow:[-8,4, 24,-6],
-      hook:[-14,2, 26,-8], upper:[0,24, 21,-38], risingJab:[4,16, 24,-34],
-      crouchUpper:[0,20, 27,-22], dragon:[-2,26, 24,-42], palm:[-6,12, 31,4],
-      lowJab:[2,16, 30,26], slidePalm:[-4,18, 36,24], leapJab:[0,6, 36,-8],
-      superman:[-12,10, 38,-2], hammer:[-8,-36, 30,14],
-      floorSmash:[-12,-42, 27,36] /* fist cocked overhead, slammed below the chest */
+      jab:[0,10, 40,-5], stepJab:[-2,10, 42,-4], cross:[-8,8, 40,-3], elbow:[-10,2, 27,-7],
+      hook:[-18,0, 30,-10], upper:[0,30, 15,-47], risingJab:[2,22, 20,-42],
+      crouchUpper:[0,26, 24,-30], dragon:[-4,32, 18,-50], palm:[-8,14, 36,2],
+      lowJab:[0,20, 34,28], slidePalm:[-6,22, 40,26], leapJab:[-4,8, 42,-9],
+      superman:[-16,10, 44,-3], hammer:[-10,-44, 32,16],
+      floorSmash:[-8,-50, 25,42] /* fist cocked overhead, slammed below the chest */
     };
+    /* kicks chamber knee-up, then extend dead straight: rising kick
+       diagonal-up (5.40s), trailer high kick horizontal (4s), axe leg
+       raised overhead before the chop (15.20s) */
     var LEG = {
-      kickMid:[2,-14, 40,-42], kickHeavy:[-4,-10, 42,-38], kickHigh:[0,-18, 36,-62],
-      kickLow:[4,-8, 38,-10], checkKick:[6,-6, 34,-14], sweep:[-8,-4, 39,-5],
-      spinKick:[0,-16, 42,-54], backKick:[-16,-20, 34,-46], axeKick:[6,-30, 34,-12],
-      slideKick:[-6,-4, 42,-6], knee:[4,-16, 24,-44], flyingKick:[0,-14, 43,-40],
-      flyingKnee:[0,-12, 30,-40]
+      kickMid:[0,-18, 44,-44], kickHeavy:[-6,-12, 46,-40], kickHigh:[-2,-22, 42,-60],
+      kickLow:[2,-10, 42,-9], checkKick:[4,-8, 37,-13], sweep:[-10,-6, 44,-4],
+      spinKick:[-2,-20, 46,-56], backKick:[-20,-24, 38,-48], axeKick:[8,-58, 38,-10],
+      slideKick:[-8,-6, 46,-5], knee:[2,-20, 27,-47], flyingKick:[-2,-18, 47,-42],
+      flyingKnee:[0,-16, 33,-43]
     };
     var isArm = m.limb === "armF" || m.limb === "armB";
     function blend(guard, wind, strike, e) {
@@ -7673,8 +7776,29 @@ function computePose(f, t) {
       if (isF) { handF = nH; elbowF = nE; } else { handB = nH; elbowB = nE; }
       if (f.moveId === "ult") { handF = pt(handB.x - 4, handB.y + 11); elbowF = pt(chest.x + 13, chest.y + 16); }
       if (ext > 0) {
-        if (isF) handB = mixPt(handB, pt(chest.x - 24, chest.y + 14), ext * 0.85);
+        /* free arm rips back to the hip, counterweight to the strike */
+        if (isF) handB = mixPt(handB, pt(chest.x - 28, chest.y + 17), ext * 0.9);
         else handF = mixPt(handF, pt(chest.x + 24, chest.y + 15), ext * 0.85);
+        if (f.y <= 0.02) {
+          /* legs sell the hit like the video: punches land in a wide
+             lunge (front knee bent, back leg straight), the launcher
+             drives the front knee up as the fist rises (3.47s), chops
+             plant wide and fold over the front leg */
+          var e01 = clamp(ext, 0, 1);
+          if (A === "upper" || A === "dragon" || A === "risingJab" || A === "crouchUpper") {
+            footF = mixPt(footF, pt(13, -21), e01); kneeF = mixPt(kneeF, pt(19, -31), e01);
+            footB = mixPt(footB, pt(-16, 0), e01); kneeB = mixPt(kneeB, pt(-11, -17), e01);
+          } else if (A === "hammer" || A === "hammerFist" || A === "floorSmash") {
+            footF = mixPt(footF, pt(25, 0), e01); kneeF = mixPt(kneeF, pt(16, -14), e01);
+            footB = mixPt(footB, pt(-24, 0), e01); kneeB = mixPt(kneeB, pt(-14, -18), e01);
+          } else if (A === "lowJab" || A === "slidePalm") {
+            footF = mixPt(footF, pt(28, 0), e01); kneeF = mixPt(kneeF, pt(18, -12), e01);
+            footB = mixPt(footB, pt(-26, 0), e01); kneeB = mixPt(kneeB, pt(-15, -16), e01);
+          } else {
+            footF = mixPt(footF, pt(27, 0), e01); kneeF = mixPt(kneeF, pt(17, -15), e01);
+            footB = mixPt(footB, pt(-27, 0), e01); kneeB = mixPt(kneeB, pt(-15, -18), e01);
+          }
+        }
         if (A === "hook" || A === "cross" || A === "dragon") twist += ext * 1.3;
         if (A === "upper" || A === "dragon") { hips.y -= ext * 5; chest.y -= ext * 6; head.y -= ext * 6; }
         if (A === "slidePalm" || A === "lowJab") { chest.y += ext * 5; head.y += ext * 5; }
@@ -7689,7 +7813,7 @@ function computePose(f, t) {
         footB = pt(lerp(footB.x, -19, dive), lerp(footB.y, -13, dive));
         kneeB = pt(lerp(kneeB.x, -8, dive), lerp(kneeB.y, -27, dive));
       }
-      if (ext > 0.55) slash = { x: nH.x, y: nH.y, r: A === "floorSmash" ? 26 : 19, a: ext };
+      if (ext > 0.32) slash = slashFor(A, m, nH.x, nH.y, ext);
     } else {
       var isFL = m.limb === "legF", lt2 = LEG[A] || LEG.kickMid;
       var windFt = pt(lt2[0], lt2[1]), strikeFt = pt(lt2[2], lt2[3]);
@@ -7710,7 +7834,7 @@ function computePose(f, t) {
         if (A === "axeKick") { chest.y -= ext * 3; head.y -= ext * 3; }
         if (A === "slideKick" || A === "sweep") { hips.y += ext * 7; chest.y += ext * 8; head.y += ext * 8; }
       }
-      if (ext > 0.55) slash = { x: nFt.x, y: nFt.y, r: 23, a: ext };
+      if (ext > 0.32) slash = slashFor(A, m, nFt.x, nFt.y, ext);
     }
   }
 
@@ -7849,7 +7973,7 @@ function ensureSpriteParts(def) {
 function attackExt(f) {
   if (f.state !== "attack") return 0;
   var m = getMove(f, f.moveId), pp = clamp(f.stateT / m.dur, 0, 1), hitP = m.hitAt / m.dur;
-  return attackCurve(pp, hitP);
+  return attackCurve(pp, hitP, m.anim);
 }
 
 /* ---- Segmented body parts, cut at runtime from the embedded sprite ----
@@ -8325,7 +8449,7 @@ function drawSpriteFighter(g, def, pose, f, opts) {
     sx *= 1 - Math.sin(gp0 * 2) * 0.036 * sr;
     if (sr > 0.85) smear = 0.35;
   }
-  if (st === "dash") { sx *= 1.24; sy *= 0.88; rot += 0.14 * (f.dashDirRel || 1); yOff += 3; smear = 1.15; smearDX = -13 * (f.dashDirRel || 1); }
+  if (st === "dash") { sx *= 1.13; sy *= 0.93; rot += 0.10 * (f.dashDirRel || 1); yOff += 3; smear = 1.15; smearDX = -13 * (f.dashDirRel || 1); }
   if (st === "air") {
     rot += clamp(f.vy * -0.012, -0.09, 0.11);
     if (f.vy > 2) { sy *= 1 + clamp(f.vy * 0.009, 0, 0.10); sx *= 0.97; }       /* rising stretch */
@@ -8360,7 +8484,7 @@ function drawSpriteFighter(g, def, pose, f, opts) {
       sx *= 1 - ext * (0.07 + 0.08 * wgtS);
       xOff += ext * (6 + 5 * wgtS); yOff -= ext * 3;
     } else {                                             /* strike */
-      xOff += ext * (10.5 + 4 * wgtS);
+      xOff += ext * (7 + 3 * wgtS);
       smear = Math.max(smear, ext * (0.8 + 0.45 * wgtS));
       if (A === "upper" || A === "dragon" || A === "risingJab" || A === "crouchUpper") { smearDX = -3; smearDY = 8; }
       else if (A === "hammer" || A === "axeKick" || A === "floorSmash") { smearDX = -4; smearDY = -8; }
@@ -8368,7 +8492,7 @@ function drawSpriteFighter(g, def, pose, f, opts) {
       if (A === "upper" || A === "dragon" || A === "risingJab" || A === "crouchUpper") {
         rot -= ext * 0.11; yOff -= ext * 5; sy *= 1 + ext * 0.09; sx *= 1 - ext * 0.04;
       } else if (A === "hammer" || A === "axeKick") {
-        rot += ext * 0.17; yOff += ext * 2.5; sy *= 1 - ext * 0.06; sx *= 1 + ext * 0.08;
+        rot += ext * 0.12; yOff += ext * 2.5; sy *= 1 - ext * 0.05; sx *= 1 + ext * 0.06;
       } else if (A === "sweep" || A === "slideKick" || A === "slidePalm") {
         sy *= 1 - ext * 0.30; sx *= 1 + ext * 0.16; yOff += ext * 3; rot += ext * 0.05;
       } else if (A === "spinKick" || A === "backKick" || A === "hook") {
@@ -8381,7 +8505,7 @@ function drawSpriteFighter(g, def, pose, f, opts) {
       } else if (A === "lowJab" || A === "kickLow" || A === "checkKick") {
         sy *= 1 - ext * 0.14; sx *= 1 + ext * 0.11; rot += ext * 0.04;
       } else {                                           /* jabs, crosses, palms, mid kicks */
-        sx *= 1 + ext * 0.13; sy *= 1 - ext * 0.03; rot += ext * 0.055;
+        sx *= 1 + ext * 0.07; sy *= 1 - ext * 0.02; rot += ext * 0.045;
       }
     }
     if (mv.sig) { /* signature silhouette overrides the generic strike */
@@ -8568,8 +8692,8 @@ function drawSpriteFighter(g, def, pose, f, opts) {
   }
   if (st === "dash") {
     var dd = f.dashDirRel || 1;
-    setLegs(-0.85 * dd, 0.25, 0.95 * dd, 0.95);            /* deep lunge split */
-    P.torsoR = 0.20 * dd; P.headR = -0.13 * dd; P.headX = 3 * dd;
+    setLegs(-0.68 * dd, 0.30, 0.78 * dd, 0.85);            /* deep lunge split */
+    P.torsoR = 0.15 * dd; P.headR = -0.13 * dd; P.headX = 3 * dd;
     P.armF = 1.15 * dd; P.armB = 1.35 * dd;                /* arms swept back */
     P.fistDX = -9 * dd;
     P.clothR = -0.45 * dd + Math.sin(ph * 22) * 0.08; P.clothDX = -11 * dd;
@@ -8670,9 +8794,9 @@ function drawSpriteFighter(g, def, pose, f, opts) {
                   (A2 === "superman" || A2 === "leapJab") ? 34 :
                   (A2 === "cardThrow" || A2 === "speech") ? 31 : (A2 === "cardFan" || A2 === "paper") ? 24 :
                   (A2 === "stamp" || A2 === "podium") ? 20 :
-                  (A2 === "hammer") ? 18 : (A2 === "elbow") ? 13 : 27;
+                  (A2 === "hammer") ? 18 : (A2 === "floorSmash") ? 24 : (A2 === "elbow") ? 13 : 30;
       var riseY = (A2 === "upper" || A2 === "dragon" || A2 === "risingJab" || A2 === "crouchUpper") ? -23 :
-                  (A2 === "hammer") ? 14 : (A2 === "lowJab" || A2 === "slidePalm") ? 12 :
+                  (A2 === "hammer") ? 14 : (A2 === "floorSmash") ? 21 : (A2 === "lowJab" || A2 === "slidePalm") ? 12 :
                   (A2 === "cardThrow" || A2 === "speech") ? -7 : (A2 === "cardFan" || A2 === "paper") ? -4 :
                   (A2 === "stamp" || A2 === "podium") ? 15 :
                   (A2 === "hook") ? -4 : -3;
@@ -8687,10 +8811,22 @@ function drawSpriteFighter(g, def, pose, f, opts) {
         P.torsoR += ext * 0.18; P.clothR -= ext * 0.3;
       }
       if (A2 === "cardThrow") P.clothR -= ext * 0.22; /* dreadlocks whip with the throw */
-      P.arm = ext; P.fistScale = 1 + ext * 0.42;
+      P.arm = ext; P.fistScale = 1 + ext * 0.34;
       P.armB += ext * 0.85; P.armBdx -= ext * 5;                          /* counter-swing */
-      P.torsoR += ext * 0.22; P.headR += ext * 0.08; P.headX += ext * 4;
-      setLegs(-0.62 * ext, 0.28 * ext, 0.48 * ext, 0.62 * ext);           /* step-in drive */
+      if (A2 === "upper" || A2 === "dragon" || A2 === "risingJab" || A2 === "crouchUpper") {
+        /* launcher (video 3.47s): back arches, chin up, front knee drives
+           up as the fist punches overhead — tall, not leaning in */
+        P.torsoR -= ext * 0.16; P.headR -= ext * 0.14; P.headX += ext * 2; P.headY -= ext * 2;
+        setLegs(-0.18 * ext, 0.32 * ext, 0.82 * ext, 1.18 * ext);
+      } else if (A2 === "hammer" || A2 === "floorSmash" || A2 === "hammerFist" || A2 === "stamp") {
+        /* overhead chop: whole torso folds over the slam (7.60s) */
+        P.torsoR += ext * 0.34; P.headR += ext * 0.16; P.headX += ext * 5; P.headY += ext * 3;
+        setLegs(-0.52 * ext, 0.34 * ext, 0.44 * ext, 0.55 * ext);
+      } else {
+        /* straight punch stays upright in a wide stance (1.90s) */
+        P.torsoR += ext * 0.12; P.headR += ext * 0.05; P.headX += ext * 3;
+        setLegs(-0.46 * ext, 0.34 * ext, 0.38 * ext, 0.52 * ext);         /* step-in drive */
+      }
       if (A2 === "slidePalm" || A2 === "lowJab") setLegs(-0.85 * ext, 0.5 * ext, 0.75 * ext, 0.35 * ext);
       P.clothR -= ext * 0.34; P.clothDX -= ext * 7;
       expr = ext > 0.35 ? "shout" : "angry"; lookX = 1;
@@ -9340,23 +9476,43 @@ function drawSpriteFighter(g, def, pose, f, opts) {
      (Was alternating horizontal bars — read as a detached barber pole,
      worst on low moves where it floated under the floor.) */
   if (pose.slash && !opts.silhouette) {
-    var slY = Math.min(pose.slash.y, -14); /* never below the floor line */
+    var sl = pose.slash, slY = Math.min(sl.y, -14); /* never below the floor line */
     g.save(); g.lineCap = "round";
-    for (var i = 0; i < 7; i++) {
-      var t0 = i / 7, t1 = (i + 1) / 7;
-      var a0 = -1.25 + t0 * 2.5, a1 = -1.25 + t1 * 2.5;
-      var rr = pose.slash.r * 1.15;
-      var wdt = 2 + Math.sin(t0 * Math.PI) * 7 * pose.slash.a;
-      g.globalAlpha = 0.85 * pose.slash.a;
-      g.strokeStyle = def.accent; g.lineWidth = wdt;
-      g.beginPath();
-      g.arc(pose.slash.x - rr * 0.55, slY, rr, a0, a1);
-      g.stroke();
-      g.globalAlpha = 0.9 * pose.slash.a;
-      g.strokeStyle = "#ffffff"; g.lineWidth = Math.max(1.2, wdt * 0.38);
-      g.beginPath();
-      g.arc(pose.slash.x - rr * 0.55, slY, rr, a0, a1);
-      g.stroke();
+    if (sl.kind === "thrust") {
+      /* straight punch: horizontal speed lines trailing the fist */
+      for (var li = 0; li < 4; li++) {
+        var ly = slY + (li - 1.5) * 7;
+        var llen = (26 - Math.abs(li - 1.5) * 6) * sl.a;
+        g.globalAlpha = 0.75 * sl.a;
+        g.strokeStyle = li % 2 ? "#ffffff" : (sl.color || def.accent);
+        g.lineWidth = li === 1 || li === 2 ? 3.4 : 2.2;
+        g.beginPath(); g.moveTo(sl.x - 6 - llen, ly); g.lineTo(sl.x - 4, ly); g.stroke();
+      }
+    } else {
+      /* crescent sweeping the way the limb travelled: rise = bottom->top,
+         chop = top->bottom, low = flat skim, hook = short side arc.
+         The taper peaks at the END of the travel, like the video arcs. */
+      var angA = sl.kind === "rise" ? 1.18 : sl.kind === "chop" ? -1.32
+               : sl.kind === "low" ? 0.55 : -0.95;
+      var angB = sl.kind === "rise" ? -1.28 : sl.kind === "chop" ? 0.92
+               : sl.kind === "low" ? -0.35 : 0.75;
+      for (var i = 0; i < 8; i++) {
+        var t0 = i / 8, t1 = (i + 1) / 8;
+        var a0 = lerp(angA, angB, t0), a1 = lerp(angA, angB, t1);
+        var rr = sl.r * 1.15;
+        var taper = Math.sin(Math.pow(t0, 0.72) * Math.PI * 0.92 + 0.12);
+        var wdt = 2 + taper * 8.5 * sl.a;
+        g.globalAlpha = 0.88 * sl.a;
+        g.strokeStyle = sl.color || def.accent; g.lineWidth = wdt;
+        g.beginPath();
+        g.arc(sl.x - rr * 0.55, slY, rr, a0, a1, angB < angA);
+        g.stroke();
+        g.globalAlpha = 0.92 * sl.a;
+        g.strokeStyle = "#ffffff"; g.lineWidth = Math.max(1.2, wdt * 0.36);
+        g.beginPath();
+        g.arc(sl.x - rr * 0.55, slY, rr, a0, a1, angB < angA);
+        g.stroke();
+      }
     }
     g.restore(); g.globalAlpha = 1;
   }
@@ -11176,11 +11332,21 @@ function startFloorBreak(att, def) {
   cam.shake = Math.max(cam.shake, 0.44);
   game.hitstop = Math.max(game.hitstop, 0.15);
   if (!REDUCED) cam.punch = Math.max(cam.punch || 0, 0.85);
-  game.flash = Math.max(game.flash, 0.3);
+  game.flash = Math.max(game.flash, 0.16);
   sfx.floorCrack(); sfx.cheer(true);
   spawnDebris(def.x, 0.1, 26, [T.floorLine, T.floor, T.floorDark, "#0b0e1a"], 4.6);
   spawnDust(def.x, 0.06, 22, 3.6);
   spawnSparks(def.x, 0.35, "#ffd34d", true);
+  /* the video's signature burst: magenta + cyan crystal shards erupting
+     straight up out of the crack while both fighters hang (9.10s) */
+  if (!REDUCED) {
+    spawnImpactStreaks(def.x, 0.25, 0, 1, "#e879f9", true);
+    spawnImpactStreaks(def.x, 0.25, 0.35, 1, "#22d3ee", true);
+    spawnImpactStreaks(def.x, 0.25, -0.35, 1, "#f0abfc", true);
+    spawnParticles(def.x, 0.3, "#e879f9", 16, 3.4, 6.5, 0.75, 4.6, 9);
+    spawnParticles(def.x, 0.3, "#22d3ee", 14, 3.0, 5.5, 0.7, 4.2, 9);
+  }
+  spawnContact(def.x, 0.55, false, true, "#e879f9", att.facing * 0.2, -1);
   rings.push({ x: def.x, y: 0.25, r: 0.15, maxR: 2.1, life: 0.4, maxLife: 0.4, color: "#ffd34d" });
 }
 function updateFloorBreak(dt) {
@@ -11282,6 +11448,8 @@ function finishFloorBreak() {
   sfx.backSlam(); sfx.land(); sfx.ender();
   spawnDust(att.x, 0.04, 12, 2.6);
   spawnDust(def.x, 0.04, 28, 4.2);
+  spawnDust(def.x - 0.85, 0.05, 10, 1.6); /* side puffs off the back landing */
+  spawnDust(def.x + 0.85, 0.05, 10, 1.6);
   spawnDebris(def.x, 0.08, 20, [T.lowerFloorLine, T.lowerFloorDark, T.floorLine], 4.4);
   spawnSparks(def.x, 0.3, "#ffd34d", true);
   rings.push({ x: def.x, y: 0.2, r: 0.15, maxR: 2.2, life: 0.4, maxLife: 0.4, color: "#ffd34d" });
@@ -14154,7 +14322,9 @@ function drawFighter(f) {
   ctx.save();
   ctx.translate(Math.round(sx), Math.round(sy));
   var rot = 0, flatLift = 0;
-  if (f.state === "launched") rot = -f.facing * clamp(f.stateT * 3.1, 0, 1.3) * (f.enderFall ? 1.18 : 0.78);
+  /* launched rival flips backward toward flat-on-back, like the video
+     pop-up (3.97-4.30s: upright -> sideways -> on their back) */
+  if (f.state === "launched") rot = -f.facing * clamp(f.stateT * 4.4, 0, 1.45) * (f.enderFall ? 1.04 : 0.94);
   if (f.state === "launched" && f.backSlamT > 0) {
     /* back-slam bounce: flat on the back at impact, tipping up as it rises */
     var bp = 1 - clamp(f.backSlamT / 0.55, 0, 1);
