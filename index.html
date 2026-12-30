@@ -12160,8 +12160,11 @@ function resolveHit(att, moveId, opts) {
     rings.push({ x: wallX, y: 1.2, r: 0.2, maxR: 2.1, life: 0.4, maxLife: 0.4, color: "#ffd34d" });
     addGhost(def);
   } else if (launch && !airborneDef) {
+    /* grounded launcher PULLS the rival toward the attacker (knockback
+       toward you, not away) so the juggle comes to you. Airborne hits
+       keep the normal away knockback that grows per juggle hit. */
     def.state = "launched"; def.stateT = 0;
-    def.vy = mv.pop; def.vx = att.facing * 1.15;
+    def.vy = mv.pop; def.vx = -att.facing * 1.15;
     def.juggleHits = 1; def.screwed = false; def.bounced = false; def.mashCount = 0; /* fresh launch, fresh mash */
     att.comboPhase = "משגר!";
     sfx.launch(); sfx.cheer(false); showTag(att.def.name + ": " + mv.name);
@@ -19018,7 +19021,7 @@ function netRelayPacket(pkt, fromSlot) {
 /* Online protocol version: bumped when the wire format changes, so a
    phone still on an old cached copy gets a clear message instead of a
    silent hang/desync. */
-var NET_VERSION = 4; /* cinematic feel round: hitstop/camera timing changed */
+var NET_VERSION = 5; /* grounded launcher now pulls rival toward attacker: sim changed */
 /* ICE servers for phone-to-phone rooms. PeerJS defaults offer TURN only
    over UDP:3478, which many mobile carriers/CGNATs block or mangle, so
    the data channel never opens even though signaling works. Add extra
